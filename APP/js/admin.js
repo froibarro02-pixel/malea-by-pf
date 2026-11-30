@@ -2933,6 +2933,27 @@ function generateConfirmationCard(id) {
     setCardText("cardCustomer", reservation.customerName);
     setCardText("cardContact", reservation.contact);
     setCardText("cardDress", reservation.dressName);
+    // Display the reserved dress photo
+const cardDressImage = document.getElementById("cardDressImage");
+
+if (cardDressImage) {
+    const selectedDress = dresses.find(
+        dress => dress.id === reservation.dressId
+    );
+
+    const dressImage =
+        selectedDress?.imageUrl ||
+        selectedDress?.imageUrls?.[0]?.url ||
+        "";
+
+    if (dressImage) {
+        cardDressImage.src = dressImage;
+        cardDressImage.style.display = "block";
+    } else {
+        cardDressImage.removeAttribute("src");
+        cardDressImage.style.display = "none";
+    }
+}
     setCardText(
         "cardSizeColor",
         [reservation.dressSize, reservation.dressColor]
