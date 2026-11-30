@@ -2257,30 +2257,335 @@ const reserveDressForm = document.getElementById("reserveDressForm");
 const reserveDressSelect = document.getElementById("reserveDressSelect");
 const reservePickupDate = document.getElementById("reservePickupDate");
 const reserveReturnDate = document.getElementById("reserveReturnDate");
+const reservePickupDateDisplay =
+    document.getElementById("reservePickupDateDisplay");
+
+const reserveReturnDateDisplay =
+    document.getElementById("reserveReturnDateDisplay");
+
+const reservePickupCalendar =
+    document.getElementById("reservePickupCalendar");
+
+const reserveReturnCalendar =
+    document.getElementById("reserveReturnCalendar");
+
+let pickupCalendarMonth = new Date();
+let returnCalendarMonth = new Date();
+let activeDatePicker = null;
 const reserveRentalPrice = document.getElementById("reserveRentalPrice");
 const reserveDressMessage = document.getElementById("reserveDressMessage");
 const saveReservationButton = document.getElementById("saveReservationButton");
+function renderReservationCalendar(type) {
+    const isPickup = type === "pickup";
+
+    const calendar = isPickup
+        ? reservePickupCalendar
+        : reserveReturnCalendar;
+
+    const selectedMonth = isPickup
+        ? pickupCalendarMonth
+        : returnCalendarMonth;
+
+    if (!calendar) return;
+
+    const dressId = reserveDressSelect.value;
+    const reservedDates = getReservedDatesForDress(dressId);
+    const minimumDate = getMinimumPickupDate();
+
+    const year = selectedMonth.getFullYear();
+    const month = selectedMonth.getMonth();
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const selectedPickup = reservePickupDate.value;
+    const selectedReturn = reserveReturnDate.value;
+
+    const minimumAllowedDate = isPickup
+        ? minimumDate
+        : selectedPickup || minimumDate;
+
+    const monthName = selectedMonth.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric"
+    });
+
+    let html = `
+        <div class="calendar-header">
+            <button type="button" data-calendar-action="prev"
+                data-calendar-type="${type}">‹</button>
+            <strong>${monthName}</strong>
+            <button type="button" data-calendar-action="next"
+                data-calendar-type="${type}">›</button>
+        </div>
+        <div class="calendar-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span>
+            <span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div class="calendar-days">
+    `;
+
+    for (let i = 0; i < firstDay; i++) {
+        html += `<span class="calendar-empty"></span>`;
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month, day);
+        const dateString = [
+            year,
+            String(month + 1).padStart(2, "0"),
+            String(day).padStart(2, "0")
+        ].join("-");
+
+        const isReserved = reservedDates.has(dateString);
+        const isTooEarly = dateString < minimumAllowedDate;
+        const isAfterReturn = isPickup &&
+            selectedReturn && dateString > selectedReturn;
+
+        const isBlocked = isReserved || isTooEarly || isAfterReturn;
+
+        const isSelected = dateString === (
+            isPickup ? selectedPickup : selectedReturn
+        );
+
+        html += `
+            <button type="button"
+                class="calendar-day ${isSelected ? "selected" : ""} ${isReserved ? "reserved" : ""}"
+                data-calendar-date="${dateString}"
+                data-calendar-type="${type}"
+                ${isBlocked ? "disabled" : ""}>
+                ${day}
+            </button>
+        `;
+    }
+
+    html += `</div>`;
+
+    calendar.innerHTML = html;
+}
+// Open pickup calendar
+reservePickupDateDisplay?.addEventListener("click", () => {
+    if (!reserveDressSelect.value) {
+        alert("Please select a dress first.");
+        return;
+    }
+
+    activeDatePicker = "pickup";
+    reservePickupCalendar.hidden = false;
+    reserveReturnCalendar.hidden = true;
+
+    pickupCalendarMonth = reservePickupDate.value
+        ? new Date(`${reservePickupDate.value}T00:00:00`)
+        : new Date(`${getMinimumPickupDate()}T00:00:00`);
+
+    renderReservationCalendar("pickup");
+});
+
+// Open return calendar
+reserveReturnDateDisplay?.addEventListener("click", () => {
+    if (!reserveDressSelect.value) {
+        alert("Please select a dress first.");
+        return;
+    }
+
+    if (!reservePickupDate.value) {
+        alert("Please select a pickup date first.");
+        return;
+    }
+
+    activeDatePicker = "return";
+    reserveReturnCalendar.hidden = false;
+    reservePickupCalendar.hidden = true;
+
+    returnCalendarMonth = reserveReturnDate.value
+        ? new Date(`${reserveReturnDate.value}T00:00:00`)
+        : new Date(`${reservePickupDate.value}T00:00:00`);
+
+    renderReservationCalendar("return");
+});
+
+// Handle calendar navigation and date selection
+document.addEventListener("click", event => {
+    const navigationButton = event.target.closest(
+        "[data-calendar-action]"
+    );
+
+    if (navigationButton) {
+        const type = navigationButton.dataset.calendarType;
+        const action = navigationButton.dataset.calendarAction;
+
+        const month = type === "pickup"
+            ? pickupCalendarMonth
+            : returnCalendarMonth;
+
+        month.setMonth(
+            month.getMonth() + (action === "next" ? 1 : -1)
+        );
+
+        if (type === "pickup") {
+            pickupCalendarMonth = month;
+        } else {
+            returnCalendarMonth = month;
+        }
+
+        renderReservationCalendar(type);
+        return;
+    }
+
+    const dateButton = event.target.closest("[data-calendar-date]");
+
+    if (dateButton && !dateButton.disabled) {
+        const date = dateButton.dataset.calendarDate;
+        const type = dateButton.dataset.calendarType;
+
+        if (type === "pickup") {
+            reservePickupDate.value = date;
+            reservePickupDateDisplay.value = new Date(
+                `${date}T00:00:00`
+            ).toLocaleDateString("en-PH", {
+                month: "short",
+                day: "numeric",
+                year: "numeric"
+            });
+
+            // Clear return date if it is no longer valid
+            if (
+                reserveReturnDate.value &&
+                reserveReturnDate.value <= date
+            ) {
+                reserveReturnDate.value = "";
+                reserveReturnDateDisplay.value = "";
+            }
+
+            reservePickupCalendar.hidden = true;
+        } else {
+            reserveReturnDate.value = date;
+            reserveReturnDateDisplay.value = new Date(
+                `${date}T00:00:00`
+            ).toLocaleDateString("en-PH", {
+                month: "short",
+                day: "numeric",
+                year: "numeric"
+            });
+
+            reserveReturnCalendar.hidden = true;
+        }
+
+        activeDatePicker = null;
+        return;
+    }
+
+    // Close calendars when clicking outside
+    if (!event.target.closest(".custom-date-picker")) {
+        reservePickupCalendar.hidden = true;
+        reserveReturnCalendar.hidden = true;
+        activeDatePicker = null;
+    }
+});
+function getMinimumPickupDate() {
+    const date = new Date();
+
+    // Use local calendar date to avoid UTC date shifting.
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + 2);
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function getReservedDatesForDress(dressId) {
+    const reservedDates = new Set();
+
+    if (!dressId || !Array.isArray(reservations)) {
+        return reservedDates;
+    }
+
+    reservations.forEach(reservation => {
+        const status = String(reservation.status || "").toLowerCase();
+
+        if (
+            reservation.dressId !== dressId ||
+            !["pending", "confirmed"].includes(status)
+        ) {
+            return;
+        }
+
+        const pickup = new Date(`${reservation.pickupDate}T00:00:00`);
+        const returnDate = new Date(`${reservation.returnDate}T00:00:00`);
+
+        if (
+            isNaN(pickup.getTime()) ||
+            isNaN(returnDate.getTime()) ||
+            returnDate < pickup
+        ) {
+            return;
+        }
+
+        // Block 2 days before pickup.
+        const blockedStart = new Date(pickup);
+        blockedStart.setDate(blockedStart.getDate() - 2);
+
+        // Block 2 days after return.
+        const blockedEnd = new Date(returnDate);
+        blockedEnd.setDate(blockedEnd.getDate() + 2);
+
+        const current = new Date(blockedStart);
+
+        while (current <= blockedEnd) {
+            const year = current.getFullYear();
+            const month = String(current.getMonth() + 1).padStart(2, "0");
+            const day = String(current.getDate()).padStart(2, "0");
+
+            reservedDates.add(`${year}-${month}-${day}`);
+
+            current.setDate(current.getDate() + 1);
+        }
+    });
+
+    return reservedDates;
+}
+
+function openReserveDressModal() {
+    // Your existing code stays here
+}
 
 function openReserveDressModal() {
     if (!reserveDressModal || !reserveDressForm) return;
 
+    // Reset reservation form
     reserveDressForm.reset();
 
+    // Clear previous messages
     reserveDressMessage.textContent = "";
     reserveDressMessage.className = "";
 
+    // Set default reservation status
     reserveDressForm.elements.reserveStatus.value = "Confirmed";
 
+    // Load dress options
     populateReserveDressOptions();
 
-    const today = new Date().toISOString().split("T")[0];
+    // Apply 2-day advance reservation rule
+    const minimumPickupDate = getMinimumPickupDate();
 
-    reservePickupDate.min = today;
-    reserveReturnDate.min = today;
+  
 
+    // Disable dates earlier than the minimum date
+    reservePickupDate.min = minimumPickupDate;
+    reserveReturnDate.min = minimumPickupDate;
+
+    // Clear previously selected dates
+    reservePickupDate.value = "";
+    reserveReturnDate.value = "";
+
+    // Open reservation modal
     reserveDressModal.classList.add("active");
     reserveDressModal.setAttribute("aria-hidden", "false");
 }
+
 
 function closeReserveDressModal() {
     if (!reserveDressModal) return;
@@ -2289,65 +2594,154 @@ function closeReserveDressModal() {
     reserveDressModal.setAttribute("aria-hidden", "true");
 }
 
+
+const reserveDressDropdownButton =
+    document.getElementById("reserveDressDropdownButton");
+
+const reserveDressDropdown =
+    document.getElementById("reserveDressDropdown");
+
+const reserveDressOptions =
+    document.getElementById("reserveDressOptions");
+
+const reserveDressSelectedText =
+    document.getElementById("reserveDressSelectedText");
+
+
+function toggleReserveDressDropdown(forceClose = false) {
+    if (!reserveDressDropdown || !reserveDressDropdownButton) return;
+
+    const shouldOpen =
+        !forceClose && reserveDressDropdown.hidden;
+
+    reserveDressDropdown.hidden = !shouldOpen;
+
+    reserveDressDropdownButton.setAttribute(
+        "aria-expanded",
+        String(shouldOpen)
+    );
+
+    reserveDressDropdownButton.classList.toggle(
+        "active",
+        shouldOpen
+    );
+}
+
+
 function populateReserveDressOptions() {
-    if (!reserveDressSelect) return;
+    if (!reserveDressSelect || !reserveDressOptions) return;
 
-    const reserveDressGrid = document.getElementById("reserveDressGrid");
+    reserveDressSelect.innerHTML =
+        '<option value="">Choose a dress</option>';
 
-    reserveDressSelect.innerHTML = `
-        <option value="">Choose a dress</option>
-    `;
+    reserveDressOptions.innerHTML = "";
 
-    reserveDressGrid.innerHTML = "";
+    if (reserveDressSelectedText) {
+        reserveDressSelectedText.textContent = "Choose a dress";
+    }
 
     dresses
         .slice()
         .sort((a, b) => a.name.localeCompare(b.name))
         .forEach(dress => {
             const option = document.createElement("option");
-
             option.value = dress.id;
             option.textContent = dress.name;
 
             reserveDressSelect.appendChild(option);
 
-            const card = document.createElement("button");
-            card.type = "button";
-            card.className = "reserve-dress-card";
-            card.dataset.dressId = dress.id;
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "reserve-dress-option";
+            item.dataset.dressId = dress.id;
 
-            card.innerHTML = `
-                <div class="reserve-dress-image">
-                    ${
-                        dress.imageUrl
-                            ? `<img src="${dress.imageUrl}" alt="${dress.name}">`
-                            : `<span>No Image</span>`
-                    }
-                </div>
+            const image = document.createElement("img");
 
-                <div class="reserve-dress-info">
-                    <strong>${dress.name}</strong>
-                    <span>Size: ${dress.size || "N/A"}</span>
-                    <strong class="reserve-dress-price">
-                        ₱${Number(dress.price || 0).toLocaleString()}
-                    </strong>
-                </div>
-            `;
+            const photoUrl =
+                dress.photos?.[0]?.url ||
+                dress.imageUrl ||
+                "";
 
-            card.addEventListener("click", () => {
+            image.src = getSafeImageUrl(photoUrl) ||
+                "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+
+            image.alt = dress.name || "Dress";
+            image.loading = "lazy";
+
+            const details = document.createElement("div");
+            details.className = "reserve-dress-option-details";
+
+            const name = document.createElement("strong");
+            name.textContent = dress.name || "Unnamed Dress";
+
+            const size = document.createElement("span");
+            size.textContent = `Size: ${dress.size || "N/A"}`;
+
+            const price = document.createElement("strong");
+            price.className = "reserve-dress-option-price";
+            price.textContent =
+                `₱${Number(dress.price || 0).toLocaleString("en-PH")}`;
+
+            details.append(name, size, price);
+            item.append(image, details);
+
+            item.addEventListener("click", () => {
                 reserveDressSelect.value = dress.id;
 
-                document.querySelectorAll(".reserve-dress-card")
-                    .forEach(item => item.classList.remove("selected"));
+                if (reserveDressSelectedText) {
+                    reserveDressSelectedText.textContent = dress.name;
+                }
 
-                card.classList.add("selected");
+                reserveDressOptions
+                    .querySelectorAll(".reserve-dress-option")
+                    .forEach(button => {
+                        button.classList.toggle(
+                            "selected",
+                            button.dataset.dressId === dress.id
+                        );
+                    });
 
+                // Update the rental price
                 updateReserveDressPrice();
+
+                // Clear dates selected for the previously selected dress
+                reservePickupDate.value = "";
+                reserveReturnDate.value = "";
+                reservePickupDateDisplay.value = "";
+                reserveReturnDateDisplay.value = "";
+
+                // Close both calendars
+                reservePickupCalendar.hidden = true;
+                reserveReturnCalendar.hidden = true;
+
+                // Refresh calendar data for the newly selected dress
+                renderReservationCalendar("pickup");
+                renderReservationCalendar("return");
+
+                // Close dress dropdown
+                toggleReserveDressDropdown(true);
             });
 
-            reserveDressGrid.appendChild(card);
+            reserveDressOptions.appendChild(item);
         });
 }
+
+
+// Dropdown button
+reserveDressDropdownButton?.addEventListener("click", () => {
+    toggleReserveDressDropdown();
+});
+
+
+// Close when clicking outside
+document.addEventListener("click", event => {
+    const selector = document.querySelector(".reserve-dress-selector");
+
+    if (selector && !selector.contains(event.target)) {
+        toggleReserveDressDropdown(true);
+    }
+});
+
 function updateReserveDressPrice() {
     const selectedDress = dresses.find(
         dress => dress.id === reserveDressSelect?.value
@@ -2400,6 +2794,7 @@ function makeAdminReservationReference() {
     return `MR-${date}-${random}`;
 }
 
+
 async function saveAdminReservation(event) {
     event.preventDefault();
 
@@ -2425,6 +2820,7 @@ async function saveAdminReservation(event) {
     const returnDate = reserveReturnDate.value;
 
     const rentalPrice = Number(reserveRentalPrice.value || 0);
+
     const deposit = Number(
         document.getElementById("reserveDeposit").value || 0
     );
@@ -2443,6 +2839,15 @@ async function saveAdminReservation(event) {
         return;
     }
 
+    // Enforce the 2-day advance booking rule.
+    if (pickupDate < getMinimumPickupDate()) {
+        showReserveDressMessage(
+            "Reservations must be made at least 2 days before the pickup date."
+        );
+        reservePickupDateDisplay?.focus();
+        return;
+    }
+
     if (returnDate < pickupDate) {
         showReserveDressMessage(
             "Return date cannot be earlier than pickup date."
@@ -2450,13 +2855,41 @@ async function saveAdminReservation(event) {
         return;
     }
 
-    if (hasReservationConflict(
-        selectedDress.id,
-        pickupDate,
-        returnDate
-    )) {
+    // Check existing reservations and their 2-day buffer periods.
+    const reservedDates = getReservedDatesForDress(selectedDress.id);
+
+    // Include the 2-day buffer before and after the new reservation.
+    const requestedBlockedStart = new Date(`${pickupDate}T00:00:00`);
+    requestedBlockedStart.setDate(
+        requestedBlockedStart.getDate() - 2
+    );
+
+    const requestedBlockedEnd = new Date(`${returnDate}T00:00:00`);
+    requestedBlockedEnd.setDate(
+        requestedBlockedEnd.getDate() + 2
+    );
+
+    let hasConflict = false;
+    const currentDate = new Date(requestedBlockedStart);
+
+    while (currentDate <= requestedBlockedEnd) {
+        const year = currentDate.getFullYear();
+        const month = String(currentDate.getMonth() + 1).padStart(2, "0");
+        const day = String(currentDate.getDate()).padStart(2, "0");
+
+        const dateString = `${year}-${month}-${day}`;
+
+        if (reservedDates.has(dateString)) {
+            hasConflict = true;
+            break;
+        }
+
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    if (hasConflict) {
         showReserveDressMessage(
-            "This dress already has a reservation that overlaps with the selected dates."
+            "This dress is unavailable because the selected dates overlap an existing reservation or its 2-day buffer."
         );
         return;
     }
@@ -2533,6 +2966,7 @@ async function saveAdminReservation(event) {
         saveReservationButton.textContent = "Confirm Reservation";
     }
 }
+
 // ADMIN RESERVE DRESS EVENTS
 
 document.getElementById("openReserveDressButton")
@@ -2628,9 +3062,6 @@ async function loadReservations() {
     }
 }
 
-
-
-
 function renderReservations() {
     const tableBody = document.getElementById("reservationsTableBody");
     if (!tableBody) return;
@@ -2643,7 +3074,6 @@ function renderReservations() {
         .getElementById("reservationStatusFilter")
         ?.value || "";
 
-    // Display date only, without the Zulu timestamp
     function formatDateOnly(dateValue) {
         if (!dateValue) return "—";
 
@@ -2656,9 +3086,7 @@ function renderReservations() {
 
         if (!year || !month || !day) return datePart;
 
-        const date = new Date(year, month - 1, day);
-
-        return date.toLocaleDateString("en-US", {
+        return new Date(year, month - 1, day).toLocaleDateString("en-US", {
             year: "numeric",
             month: "short",
             day: "numeric"
@@ -2667,14 +3095,10 @@ function renderReservations() {
 
     const filtered = reservations.filter(reservation => {
         const matchesSearch =
-            String(reservation.customerName || "")
-                .toLowerCase().includes(search) ||
-            String(reservation.dressName || "")
-                .toLowerCase().includes(search) ||
-            String(reservation.id || "")
-                .toLowerCase().includes(search) ||
-            String(reservation.reservationId || "")
-                .toLowerCase().includes(search);
+            String(reservation.customerName || "").toLowerCase().includes(search) ||
+            String(reservation.dressName || "").toLowerCase().includes(search) ||
+            String(reservation.id || "").toLowerCase().includes(search) ||
+            String(reservation.reservationId || "").toLowerCase().includes(search);
 
         const matchesStatus =
             !statusFilter || reservation.status === statusFilter;
@@ -2700,26 +3124,16 @@ function renderReservations() {
             tabindex="0"
             title="Click to view reservation details"
         >
-            <td>
-                ${escapeHTML(formatDateOnly(reservation.reservationDate))}
-            </td>
-
+            <td>${escapeHTML(formatDateOnly(reservation.reservationDate))}</td>
             <td>${escapeHTML(reservation.customerName)}</td>
-
             <td>${escapeHTML(reservation.dressName)}</td>
-
             <td>
                 ${escapeHTML(formatDateOnly(reservation.pickupDate))}
                 -
                 ${escapeHTML(formatDateOnly(reservation.returnDate))}
             </td>
-
-            <td>
-                ₱${Number(reservation.rentalPrice || 0).toLocaleString()}
-            </td>
-
+            <td>₱${Number(reservation.rentalPrice || 0).toLocaleString()}</td>
             <td>${escapeHTML(reservation.status)}</td>
-
             <td>
                 <button type="button" class="reservation-view-btn">
                     View
@@ -2727,6 +3141,20 @@ function renderReservations() {
             </td>
         </tr>
     `).join("");
+}
+
+
+
+
+renderReservations();
+
+// Refresh reservation calendars if the modal is open
+if (reservePickupCalendar && !reservePickupCalendar.hidden) {
+    renderReservationCalendar("pickup");
+}
+
+if (reserveReturnCalendar && !reserveReturnCalendar.hidden) {
+    renderReservationCalendar("return");
 }
 
 
@@ -2812,77 +3240,143 @@ function viewReservation(id) {
         reference.textContent = `Reference: ${reservation.reservationId || reservation.id}`;
     }
 
+
+    const selectedDress = dresses.find(
+        dress => dress.id === reservation.dressId
+    );
+
+    const dressImage = getSafeImageUrl(
+        selectedDress?.photos?.[0]?.url ||
+        selectedDress?.imageUrl ||
+        ""
+    );
+
+    const statusClass = String(reservation.status || "Pending")
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "");
+
     content.innerHTML = `
-        <div class="reservation-detail-grid">
-            <div>
-                <span>Customer</span>
-                <strong>${escapeHTML(reservation.customerName || "—")}</strong>
-            </div>
+    <div class="reservation-detail-layout">
 
-            <div>
-                <span>Contact</span>
-                <strong>${escapeHTML(reservation.contact || "—")}</strong>
-            </div>
+        <div class="reservation-dress-panel">
+            ${dressImage
+            ? `<img
+                        src="${escapeHTML(dressImage)}"
+                        class="reservation-dress-image"
+                        alt="${escapeHTML(reservation.dressName || "Reserved dress")}"
+                    >`
+            : `<div class="reservation-dress-placeholder">
+                        No dress photo available
+                    </div>`
+        }
 
-            <div>
-                <span>Email</span>
-                <strong>${escapeHTML(reservation.customerEmail || "—")}</strong>
-            </div>
-
-            <div>
-                <span>Dress</span>
-                <strong>${escapeHTML(reservation.dressName || "—")}</strong>
-            </div>
-
-            <div>
-                <span>Pickup Date</span>
-                <strong>${escapeHTML(reservation.pickupDate || "—")}</strong>
-            </div>
-
-            <div>
-                <span>Return Date</span>
-                <strong>${escapeHTML(reservation.returnDate || "—")}</strong>
-            </div>
-
-            <div>
-                <span>Rental Price</span>
-                <strong>₱${Number(reservation.rentalPrice || 0).toLocaleString()}</strong>
-            </div>
-
-            <div>
-                <span>Payment Status</span>
-                <strong>${escapeHTML(reservation.paymentStatus || "—")}</strong>
-            </div>
-
-            <div>
-                <span>Reservation Status</span>
-                <strong>${escapeHTML(reservation.status || "—")}</strong>
-            </div>
-
-            <div class="full">
-                <span>Notes</span>
-                <strong>${escapeHTML(reservation.notes || "None")}</strong>
+            <div class="reservation-dress-info">
+                <span class="reservation-detail-label">RESERVED DRESS</span>
+                <h3>${escapeHTML(reservation.dressName || "—")}</h3>
+                <p>
+                    ${escapeHTML(reservation.dressSize || "—")}
+                    ${reservation.dressColor
+            ? ` · ${escapeHTML(reservation.dressColor)}`
+            : ""}
+                </p>
+                <strong class="reservation-dress-price">
+                    ₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}
+                </strong>
             </div>
         </div>
 
-        ${reservation.status === "Pending"
-            ? `
-                <div class="reservation-admin-actions">
-                    <button
-                        type="button"
-                        class="primary-btn"
-                        onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'confirm')">
-                        Confirm Reservation
-                    </button>
+        <div class="reservation-detail-section">
+            <h4>Customer Information</h4>
 
-                    <button
-                        type="button"
-                        class="secondary-btn"
-                        onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'reject')">
-                        Reject Reservation
-                    </button>
+            <div class="reservation-info-grid">
+                <div>
+                    <span>Customer Name</span>
+                    <strong>${escapeHTML(reservation.customerName || "—")}</strong>
                 </div>
-            `
+
+                <div>
+                    <span>Contact Number</span>
+                    <strong>${escapeHTML(reservation.contact || "—")}</strong>
+                </div>
+
+                <div class="full">
+                    <span>Email Address</span>
+                    <strong>${escapeHTML(reservation.customerEmail || "—")}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="reservation-detail-section">
+            <h4>Rental Schedule</h4>
+
+            <div class="reservation-date-grid">
+                <div>
+                    <span>Pickup Date</span>
+                    <strong>${escapeHTML(reservation.pickupDate || "—")}</strong>
+                </div>
+
+                <div>
+                    <span>Return Date</span>
+                    <strong>${escapeHTML(reservation.returnDate || "—")}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="reservation-detail-section">
+            <h4>Payment Information</h4>
+
+            <div class="reservation-info-grid">
+                <div>
+                    <span>Rental Price</span>
+                    <strong>₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}</strong>
+                </div>
+
+                <div>
+                    <span>Deposit</span>
+                    <strong>₱${Number(reservation.deposit || 0).toLocaleString("en-PH")}</strong>
+                </div>
+
+                <div>
+                    <span>Payment Status</span>
+                    <strong>${escapeHTML(reservation.paymentStatus || "Unpaid")}</strong>
+                </div>
+
+                <div>
+                    <span>Reservation Status</span>
+                    <strong>
+                        <span class="reservation-status-badge ${statusClass}">
+                            ${escapeHTML(reservation.status || "Pending")}
+                        </span>
+                    </strong>
+                </div>
+
+                <div class="full">
+                    <span>Notes</span>
+                    <strong>${escapeHTML(reservation.notes || "None")}</strong>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    ${reservation.status === "Pending"
+            ? `
+            <div class="reservation-admin-actions">
+                <button
+                    type="button"
+                    class="primary-btn"
+                    onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'confirm')">
+                    Confirm Reservation
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-btn"
+                    onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'reject')">
+                    Reject Reservation
+                </button>
+            </div>
+        `
             : reservation.status === "Confirmed"
                 ? `
                 <div class="reservation-admin-actions">
@@ -2893,10 +3387,6 @@ function viewReservation(id) {
                         Generate Confirmation Card
                     </button>
                 </div>
-
-                <p class="reservation-status-note">
-                    This reservation is confirmed.
-                </p>
             `
                 : `
                 <p class="reservation-status-note">
@@ -2904,7 +3394,8 @@ function viewReservation(id) {
                 </p>
             `
         }
-    `;
+`;
+
 
     modal.classList.add("active");
     modal.setAttribute("aria-hidden", "false");
@@ -2934,26 +3425,26 @@ function generateConfirmationCard(id) {
     setCardText("cardContact", reservation.contact);
     setCardText("cardDress", reservation.dressName);
     // Display the reserved dress photo
-const cardDressImage = document.getElementById("cardDressImage");
+    const cardDressImage = document.getElementById("cardDressImage");
 
-if (cardDressImage) {
-    const selectedDress = dresses.find(
-        dress => dress.id === reservation.dressId
-    );
+    if (cardDressImage) {
+        const selectedDress = dresses.find(
+            dress => dress.id === reservation.dressId
+        );
 
-    const dressImage =
-        selectedDress?.imageUrl ||
-        selectedDress?.imageUrls?.[0]?.url ||
-        "";
+        const dressImage =
+            selectedDress?.imageUrl ||
+            selectedDress?.imageUrls?.[0]?.url ||
+            "";
 
-    if (dressImage) {
-        cardDressImage.src = dressImage;
-        cardDressImage.style.display = "block";
-    } else {
-        cardDressImage.removeAttribute("src");
-        cardDressImage.style.display = "none";
+        if (dressImage) {
+            cardDressImage.src = dressImage;
+            cardDressImage.style.display = "block";
+        } else {
+            cardDressImage.removeAttribute("src");
+            cardDressImage.style.display = "none";
+        }
     }
-}
     setCardText(
         "cardSizeColor",
         [reservation.dressSize, reservation.dressColor]

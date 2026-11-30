@@ -264,146 +264,146 @@
     </main>
   </div>
 
-<!-- RESERVE DRESS MODAL -->
-<div class="modal" id="reserveDressModal" aria-hidden="true">
-  <div class="modal-backdrop" data-close-reserve-dress></div>
+  <!-- RESERVE DRESS MODAL -->
+  <div class="modal" id="reserveDressModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-reserve-dress></div>
 
-  <div class="modal-card reserve-dress-modal">
-    <div class="modal-header">
-      <div>
-        <h2>Reserve Dress</h2>
-        <p>Create a reservation directly from the admin panel.</p>
+    <div class="modal-card reserve-dress-modal">
+      <div class="modal-header">
+        <div>
+          <h2>Reserve Dress</h2>
+          <p>Create a reservation directly from the admin panel.</p>
+        </div>
+
+        <button class="icon-btn" type="button" data-close-reserve-dress aria-label="Close">×</button>
       </div>
 
-      <button
-        class="icon-btn"
-        type="button"
-        data-close-reserve-dress
-        aria-label="Close"
-      >×</button>
-    </div>
+      <form id="reserveDressForm">
+        <div class="form-grid">
 
-    <form id="reserveDressForm">
-      <div class="form-grid">
+          <div class="full reserve-dress-selector">
+            <label class="reserve-dress-label">Select Dress</label>
 
-        <label class="full">
-    Select Dress
-    <div id="reserveDressGrid" class="reserve-dress-grid"></div>
+            <button type="button" id="reserveDressDropdownButton" class="reserve-dress-dropdown-button"
+              aria-expanded="false" aria-controls="reserveDressDropdown">
+              <span id="reserveDressSelectedText">Choose a dress</span>
+              <span class="reserve-dropdown-arrow">⌄</span>
+            </button>
 
-    <select id="reserveDressSelect" required hidden>
-        <option value="">Choose a dress</option>
-    </select>
-</label>
-        </label>
+            <div id="reserveDressDropdown" class="reserve-dress-dropdown" hidden>
+              <div id="reserveDressOptions" class="reserve-dress-options"></div>
+            </div>
 
-        <label>
-          Customer Name
-          <input
+            <select id="reserveDressSelect" hidden>
+              <option value="">Choose a dress</option>
+            </select>
+          </div>
+
+          </label>
+
+          <label>
+            Customer Name
+            <input type="text" id="reserveCustomerName" placeholder="Enter customer name" required>
+          </label>
+
+          <label>
+            Contact Number
+            <input type="tel" id="reserveCustomerContact" placeholder="Enter contact number" required>
+          </label>
+
+          <label class="full">
+            Email Address
+            <input type="email" id="reserveCustomerEmail" placeholder="Optional email address">
+          </label>
+
+        
+<label>
+    Pickup Date
+    <div class="custom-date-picker" id="reservePickupDatePicker">
+        <input
             type="text"
-            id="reserveCustomerName"
-            placeholder="Enter customer name"
-            required
-          >
-        </label>
-
-        <label>
-          Contact Number
-          <input
-            type="tel"
-            id="reserveCustomerContact"
-            placeholder="Enter contact number"
-            required
-          >
-        </label>
-
-        <label class="full">
-          Email Address
-          <input
-            type="email"
-            id="reserveCustomerEmail"
-            placeholder="Optional email address"
-          >
-        </label>
-
-        <label>
-          Pickup Date
-          <input type="date" id="reservePickupDate" required>
-        </label>
-
-        <label>
-          Return Date
-          <input type="date" id="reserveReturnDate" required>
-        </label>
-
-        <label>
-          Rental Price (₱)
-          <input
-            type="number"
-            id="reserveRentalPrice"
-            min="0"
-            step="0.01"
+            id="reservePickupDateDisplay"
+            placeholder="Select pickup date"
             readonly
             required
-          >
-        </label>
-
-        <label>
-          Deposit (₱)
-          <input
-            type="number"
-            id="reserveDeposit"
-            min="0"
-            step="0.01"
-            value="0"
-          >
-        </label>
-
-        <label>
-          Payment Status
-          <select id="reservePaymentStatus">
-            <option value="Unpaid">Unpaid</option>
-            <option value="Partially Paid">Partially Paid</option>
-            <option value="Paid">Paid</option>
-          </select>
-        </label>
-
-        <label>
-          Reservation Status
-          <select id="reserveStatus" required>
-            <option value="Confirmed" selected>Confirmed</option>
-            <option value="Pending">Pending</option>
-          </select>
-        </label>
-
-        <label class="full">
-          Notes
-          <textarea
-            id="reserveNotes"
-            rows="3"
-            placeholder="Additional reservation notes (optional)"
-          ></textarea>
-        </label>
-
-      </div>
-
-      <div id="reserveDressMessage" aria-live="polite"></div>
-
-      <div class="modal-actions">
-        <button
-          type="button"
-          class="secondary-btn"
-          data-close-reserve-dress
         >
-          Cancel
-        </button>
+        <input type="hidden" id="reservePickupDate">
+        <div
+            class="date-picker-calendar"
+            id="reservePickupCalendar"
+            hidden
+        ></div>
+    </div>
+</label>
 
-        <button type="submit" class="primary-btn" id="saveReservationButton">
-          Confirm Reservation
-        </button>
-      </div>
-    </form>
+<label>
+    Return Date
+    <div class="custom-date-picker" id="reserveReturnDatePicker">
+        <input
+            type="text"
+            id="reserveReturnDateDisplay"
+            placeholder="Select return date"
+            readonly
+            required
+        >
+        <input type="hidden" id="reserveReturnDate">
+        <div
+            class="date-picker-calendar"
+            id="reserveReturnCalendar"
+            hidden
+        ></div>
+    </div>
+</label>
+
+
+          <label>
+            Rental Price (₱)
+            <input type="number" id="reserveRentalPrice" min="0" step="0.01" readonly required>
+          </label>
+
+          <label>
+            Deposit (₱)
+            <input type="number" id="reserveDeposit" min="0" step="0.01" value="0">
+          </label>
+
+          <label>
+            Payment Status
+            <select id="reservePaymentStatus">
+              <option value="Unpaid">Unpaid</option>
+              <option value="Partially Paid">Partially Paid</option>
+              <option value="Paid">Paid</option>
+            </select>
+          </label>
+
+          <label>
+            Reservation Status
+            <select id="reserveStatus" required>
+              <option value="Confirmed" selected>Confirmed</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </label>
+
+          <label class="full">
+            Notes
+            <textarea id="reserveNotes" rows="3" placeholder="Additional reservation notes (optional)"></textarea>
+          </label>
+
+        </div>
+
+        <div id="reserveDressMessage" aria-live="polite"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn" data-close-reserve-dress>
+            Cancel
+          </button>
+
+          <button type="submit" class="primary-btn" id="saveReservationButton">
+            Confirm Reservation
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
 
   <!-- RESERVATION DETAILS MODAL -->
   <div class="modal" id="reservationDetailsModal" aria-hidden="true">
@@ -552,15 +552,9 @@
         <div class="confirmation-card-section">
           <span class="confirmation-section-title">DRESS DETAILS</span>
           <div class="confirmation-dress-photo-wrapper">
-    <img
-        id="cardDressImage"
-        class="confirmation-dress-photo"
-        src=""
-        alt="Reserved dress"
-        crossorigin="anonymous"
-        style="display: none;"
-    >
-</div>
+            <img id="cardDressImage" class="confirmation-dress-photo" src="" alt="Reserved dress"
+              crossorigin="anonymous" style="display: none;">
+          </div>
           <div class="confirmation-info-row">
             <span>Dress</span>
             <strong id="cardDress">—</strong>

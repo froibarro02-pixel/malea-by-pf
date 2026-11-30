@@ -2010,3 +2010,611 @@ button {
     border: 1px solid var(--line);
     background: var(--cream);
 }
+
+/* =====================================
+   MALEA - MOBILE FIRST RESERVATION DETAILS
+===================================== */
+
+.reservation-detail-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* DRESS INFORMATION */
+
+.reservation-dress-panel {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr);
+    align-items: center;
+    gap: 13px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--cream);
+}
+
+.reservation-dress-image,
+.reservation-dress-placeholder {
+    width: 105px;
+    height: 135px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.reservation-dress-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    font-size: 11px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.reservation-dress-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.reservation-detail-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.reservation-dress-info h3 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.reservation-dress-info p {
+    margin: 0;
+    font-size: 12px;
+}
+
+.reservation-dress-price {
+    margin-top: 5px;
+    font-size: 19px;
+}
+
+/* INFORMATION SECTIONS */
+
+.reservation-detail-section {
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.reservation-detail-section h4 {
+    margin: 0 0 11px;
+    font-size: 13px;
+}
+
+.reservation-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+}
+
+.reservation-info-grid > div,
+.reservation-date-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.reservation-info-grid span:not(.reservation-status-badge),
+.reservation-date-grid span {
+    font-size: 10px;
+}
+
+.reservation-info-grid strong,
+.reservation-date-grid strong {
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.reservation-info-grid .full {
+    grid-column: 1 / -1;
+}
+
+/* RENTAL SCHEDULE */
+
+.reservation-date-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.reservation-date-grid > div {
+    padding: 10px;
+    border-radius: 8px;
+}
+
+/* STATUS */
+
+.reservation-status-badge {
+    padding: 4px 8px;
+    font-size: 10px;
+}
+
+/* ACTION BUTTONS */
+
+.reservation-admin-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.reservation-admin-actions button {
+    min-height: 42px;
+    padding: 9px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+/* SMALL PHONES */
+
+@media (max-width: 380px) {
+    .reservation-dress-panel {
+        grid-template-columns: 88px minmax(0, 1fr);
+        gap: 10px;
+        padding: 8px;
+    }
+
+    .reservation-dress-image,
+    .reservation-dress-placeholder {
+        width: 88px;
+        height: 118px;
+    }
+
+    .reservation-dress-info h3 {
+        font-size: 15px;
+    }
+
+    .reservation-info-grid {
+        gap: 10px 8px;
+    }
+
+    .reservation-detail-section {
+        padding: 10px;
+    }
+
+    .reservation-admin-actions button {
+        font-size: 11px;
+        padding: 8px 5px;
+    }
+}
+
+/* MOBILE MODAL SCREEN FIT */
+
+@media (max-width: 600px) {
+    #reservationDetailsModal {
+        padding: 10px;
+        overflow-y: auto;
+        align-items: flex-start;
+    }
+
+    #reservationDetailsModal .modal-content,
+    #reservationDetailsModal .modal-box,
+    #reservationDetailsModal .modal-container {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+        margin: auto;
+        padding: 14px;
+        border-radius: 12px;
+    }
+}
+
+
+/* =====================================
+   COLLAPSIBLE DRESS SELECTOR
+===================================== */
+
+.reserve-dress-selector {
+    position: relative;
+    width: 100%;
+}
+
+.reserve-dress-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.reserve-dress-dropdown-button {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--text);
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.reserve-dress-dropdown-button.active {
+    border-color: var(--burgundy);
+}
+
+.reserve-dropdown-arrow {
+    color: var(--burgundy);
+    font-size: 20px;
+    transition: transform 0.2s ease;
+}
+
+.reserve-dress-dropdown-button.active .reserve-dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+.reserve-dress-dropdown {
+    position: absolute;
+    z-index: 100;
+    top: calc(100% + 5px);
+    left: 0;
+    width: 100%;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.reserve-dress-dropdown[hidden] {
+    display: none;
+}
+
+.reserve-dress-options {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.reserve-dress-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.reserve-dress-option:hover,
+.reserve-dress-option.selected {
+    background: var(--burgundy-soft);
+    border-color: var(--line);
+}
+
+.reserve-dress-option img {
+    width: 52px;
+    height: 65px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--cream);
+}
+
+.reserve-dress-option-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.reserve-dress-option-details strong {
+    color: var(--text);
+    font-size: 13px;
+}
+
+.reserve-dress-option-details span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.reserve-dress-option-details .reserve-dress-option-price {
+    color: var(--burgundy);
+    font-size: 13px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .reserve-dress-dropdown {
+        max-height: 240px;
+    }
+
+    .reserve-dress-option img {
+        width: 45px;
+        height: 58px;
+    }
+
+    .reserve-dress-option {
+        padding: 6px;
+    }
+}
+
+/* =====================================
+   FIX COLLAPSIBLE DRESS DROPDOWN
+===================================== */
+
+.reserve-dress-selector {
+    position: relative;
+    z-index: 100;
+}
+
+/* Keep the dropdown button above the form */
+.reserve-dress-dropdown-button {
+    position: relative;
+    z-index: 102;
+    background: var(--paper);
+}
+
+/* Solid dropdown background hides everything behind it */
+.reserve-dress-dropdown {
+    position: absolute;
+    z-index: 101;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    width: 100%;
+
+    background: #ffffff !important;
+    opacity: 1 !important;
+    isolation: isolate;
+
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px;
+
+    max-height: 260px;
+    overflow-y: auto;
+
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.reserve-dress-dropdown[hidden] {
+    display: none !important;
+}
+
+.reserve-dress-options {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #ffffff;
+}
+
+/* Individual dress option */
+.reserve-dress-option {
+    position: relative;
+    z-index: 1;
+
+    width: 100%;
+    min-height: 76px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 7px 9px;
+
+    background: #ffffff !important;
+    border: 1px solid #e9e2e3;
+    border-radius: 8px;
+
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.reserve-dress-option:hover,
+.reserve-dress-option.selected {
+    background: #f8eff0 !important;
+    border-color: var(--burgundy);
+}
+
+/* Dress photo beside dress code */
+.reserve-dress-option img {
+    display: block;
+    flex: 0 0 48px;
+
+    width: 48px;
+    height: 62px;
+
+    object-fit: cover;
+    object-position: center;
+    border-radius: 6px;
+
+    background: var(--cream);
+}
+
+/* Dress code, size and price */
+.reserve-dress-option-details {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+
+    background: transparent;
+}
+
+.reserve-dress-option-details strong {
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.reserve-dress-option-details span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.reserve-dress-option-details .reserve-dress-option-price {
+    color: var(--burgundy);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Mobile sizing */
+@media (max-width: 600px) {
+    .reserve-dress-dropdown {
+        max-height: 230px;
+        padding: 5px;
+    }
+
+    .reserve-dress-option {
+        min-height: 70px;
+        gap: 10px;
+        padding: 6px 8px;
+    }
+
+    .reserve-dress-option img {
+        flex-basis: 46px;
+        width: 46px;
+        height: 58px;
+    }
+}
+/* RESERVATION CUSTOM DATE PICKER */
+
+.custom-date-picker {
+    position: relative;
+    width: 100%;
+}
+
+.custom-date-picker input[type="text"] {
+    width: 100%;
+    cursor: pointer;
+    background: #fff;
+}
+
+.date-picker-calendar {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 300px;
+    max-width: 90vw;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.14);
+    z-index: 9999;
+}
+
+.date-picker-calendar[hidden] {
+    display: none;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.calendar-header strong {
+    font-size: 14px;
+    color: var(--text);
+}
+
+.calendar-header button {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 7px;
+    background: var(--burgundy-soft);
+    color: var(--burgundy);
+    cursor: pointer;
+    font-size: 20px;
+}
+
+.calendar-weekdays,
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    text-align: center;
+}
+
+.calendar-weekdays {
+    margin-bottom: 8px;
+}
+
+.calendar-weekdays span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.calendar-day {
+    height: 34px;
+    border: none;
+    border-radius: 7px;
+    background: #f8f6f5;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.2s ease;
+}
+
+.calendar-day:hover:not(:disabled) {
+    background: var(--burgundy-soft);
+    color: var(--burgundy);
+}
+
+.calendar-day.selected {
+    background: var(--burgundy);
+    color: #fff;
+}
+
+.calendar-day.reserved,
+.calendar-day:disabled {
+    background: #eee;
+    color: #aaa;
+    cursor: not-allowed;
+    text-decoration: line-through;
+    opacity: 0.7;
+}
+
+.calendar-empty {
+    height: 34px;
+}
+
+@media (max-width: 480px) {
+    .date-picker-calendar {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .calendar-day {
+        height: 38px;
+    }
+}/* Keep hidden date values invisible */
+.custom-date-picker input[type="hidden"] {
+    display: none !important;
+}
