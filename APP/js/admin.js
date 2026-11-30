@@ -476,7 +476,7 @@ function renderImagePreviews() {
         deleteButton.title = "Delete photo";
         deleteButton.setAttribute("aria-label", "Delete photo");
 
-     deleteButton.textContent = "🗑";
+        deleteButton.textContent = "🗑";
 
         // PHOTO LABEL AND REORDER CONTROLS
         const controls = document.createElement("div");
@@ -601,9 +601,9 @@ if (dressImagePreview) {
                 currentDressPhotos[clickedIndex],
                 currentDressPhotos[index]
             ] = [
-                currentDressPhotos[index],
-                currentDressPhotos[clickedIndex]
-            ];
+                    currentDressPhotos[index],
+                    currentDressPhotos[clickedIndex]
+                ];
 
             renderImagePreviews();
         }
@@ -2064,6 +2064,8 @@ document.getElementById("reservationStatusFilter")
 
 document.getElementById("refreshReservationsButton")
     ?.addEventListener("click", loadReservations);
+
+
 // ADD DRESS BUTTONS
 document.querySelectorAll("[data-open-add]").forEach(button => {
     button.addEventListener("click", openAddDressModal);
@@ -2246,6 +2248,322 @@ function showError(message) {
 let reservations = [];
 let activeReservationId = null;
 
+// ==========================================
+// ADMIN RESERVE DRESS
+// ==========================================
+
+const reserveDressModal = document.getElementById("reserveDressModal");
+const reserveDressForm = document.getElementById("reserveDressForm");
+const reserveDressSelect = document.getElementById("reserveDressSelect");
+const reservePickupDate = document.getElementById("reservePickupDate");
+const reserveReturnDate = document.getElementById("reserveReturnDate");
+const reserveRentalPrice = document.getElementById("reserveRentalPrice");
+const reserveDressMessage = document.getElementById("reserveDressMessage");
+const saveReservationButton = document.getElementById("saveReservationButton");
+
+function openReserveDressModal() {
+    if (!reserveDressModal || !reserveDressForm) return;
+
+    reserveDressForm.reset();
+
+    reserveDressMessage.textContent = "";
+    reserveDressMessage.className = "";
+
+    reserveDressForm.elements.reserveStatus.value = "Confirmed";
+
+    populateReserveDressOptions();
+
+    const today = new Date().toISOString().split("T")[0];
+
+    reservePickupDate.min = today;
+    reserveReturnDate.min = today;
+
+    reserveDressModal.classList.add("active");
+    reserveDressModal.setAttribute("aria-hidden", "false");
+}
+
+function closeReserveDressModal() {
+    if (!reserveDressModal) return;
+
+    reserveDressModal.classList.remove("active");
+    reserveDressModal.setAttribute("aria-hidden", "true");
+}
+
+function populateReserveDressOptions() {
+    if (!reserveDressSelect) return;
+
+    const reserveDressGrid = document.getElementById("reserveDressGrid");
+
+    reserveDressSelect.innerHTML = `
+        <option value="">Choose a dress</option>
+    `;
+
+    reserveDressGrid.innerHTML = "";
+
+    dresses
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .forEach(dress => {
+            const option = document.createElement("option");
+
+            option.value = dress.id;
+            option.textContent = dress.name;
+
+            reserveDressSelect.appendChild(option);
+
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "reserve-dress-card";
+            card.dataset.dressId = dress.id;
+
+            card.innerHTML = `
+                <div class="reserve-dress-image">
+                    ${
+                        dress.imageUrl
+                            ? `<img src="${dress.imageUrl}" alt="${dress.name}">`
+                            : `<span>No Image</span>`
+                    }
+                </div>
+
+                <div class="reserve-dress-info">
+                    <strong>${dress.name}</strong>
+                    <span>Size: ${dress.size || "N/A"}</span>
+                    <strong class="reserve-dress-price">
+                        ₱${Number(dress.price || 0).toLocaleString()}
+                    </strong>
+                </div>
+            `;
+
+            card.addEventListener("click", () => {
+                reserveDressSelect.value = dress.id;
+
+                document.querySelectorAll(".reserve-dress-card")
+                    .forEach(item => item.classList.remove("selected"));
+
+                card.classList.add("selected");
+
+                updateReserveDressPrice();
+            });
+
+            reserveDressGrid.appendChild(card);
+        });
+}
+function updateReserveDressPrice() {
+    const selectedDress = dresses.find(
+        dress => dress.id === reserveDressSelect?.value
+    );
+
+    if (!selectedDress) {
+        reserveRentalPrice.value = "";
+        return;
+    }
+
+    reserveRentalPrice.value = Number(selectedDress.price || 0);
+}
+
+function showReserveDressMessage(message, type = "error") {
+    if (!reserveDressMessage) return;
+
+    reserveDressMessage.textContent = message;
+    reserveDressMessage.className = `reserve-dress-message ${type}`;
+}
+
+function hasReservationConflict(dressId, pickupDate, returnDate) {
+    return reservations.some(reservation => {
+        const sameDress = reservation.dressId === dressId;
+
+        const activeStatus = [
+            "Pending",
+            "Confirmed"
+        ].includes(reservation.status);
+
+        if (!sameDress || !activeStatus) return false;
+
+        return (
+            pickupDate <= reservation.returnDate &&
+            returnDate >= reservation.pickupDate
+        );
+    });
+}
+
+function makeAdminReservationReference() {
+    const date = new Date()
+        .toISOString()
+        .slice(2, 10)
+        .replace(/-/g, "");
+
+    const random = Math.random()
+        .toString(36)
+        .substring(2, 7)
+        .toUpperCase();
+
+    return `MR-${date}-${random}`;
+}
+
+async function saveAdminReservation(event) {
+    event.preventDefault();
+
+    const selectedDress = dresses.find(
+        dress => dress.id === reserveDressSelect.value
+    );
+
+    if (!selectedDress) {
+        showReserveDressMessage("Please select a dress.");
+        return;
+    }
+
+    const customerName = document
+        .getElementById("reserveCustomerName").value.trim();
+
+    const contact = document
+        .getElementById("reserveCustomerContact").value.trim();
+
+    const customerEmail = document
+        .getElementById("reserveCustomerEmail").value.trim();
+
+    const pickupDate = reservePickupDate.value;
+    const returnDate = reserveReturnDate.value;
+
+    const rentalPrice = Number(reserveRentalPrice.value || 0);
+    const deposit = Number(
+        document.getElementById("reserveDeposit").value || 0
+    );
+
+    const paymentStatus =
+        document.getElementById("reservePaymentStatus").value;
+
+    const status =
+        document.getElementById("reserveStatus").value;
+
+    const notes =
+        document.getElementById("reserveNotes").value.trim();
+
+    if (!customerName || !contact || !pickupDate || !returnDate) {
+        showReserveDressMessage("Please complete all required fields.");
+        return;
+    }
+
+    if (returnDate < pickupDate) {
+        showReserveDressMessage(
+            "Return date cannot be earlier than pickup date."
+        );
+        return;
+    }
+
+    if (hasReservationConflict(
+        selectedDress.id,
+        pickupDate,
+        returnDate
+    )) {
+        showReserveDressMessage(
+            "This dress already has a reservation that overlaps with the selected dates."
+        );
+        return;
+    }
+
+    const reservationId = makeAdminReservationReference();
+
+    const reservationData = {
+        reservationId,
+        customerName,
+        contact,
+        customerEmail,
+        dressId: selectedDress.id,
+        dressName: selectedDress.name,
+        dressSize: selectedDress.size || "",
+        dressColor: selectedDress.color || "",
+        reservationDate: new Date().toISOString(),
+        pickupDate,
+        returnDate,
+        rentalPrice,
+        deposit,
+        paymentStatus,
+        status,
+        notes
+    };
+
+    const fields = {};
+
+    Object.entries(reservationData).forEach(([key, value]) => {
+        fields[key] = firestoreValue(value);
+    });
+
+    try {
+        saveReservationButton.disabled = true;
+        saveReservationButton.textContent = "Saving...";
+
+        const response = await fetch(
+            `${RESERVATIONS_URL}?key=${API_KEY}`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ fields })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `Firestore ${response.status}: ${await response.text()}`
+            );
+        }
+
+        closeReserveDressModal();
+
+        await loadReservations();
+
+        alert(
+            `Reservation successfully created!\n\n` +
+            `Reference: ${reservationId}\n` +
+            `Customer: ${customerName}\n` +
+            `Dress: ${selectedDress.name}\n` +
+            `Status: ${status}`
+        );
+
+    } catch (error) {
+        console.error("Admin reservation error:", error);
+
+        showReserveDressMessage(
+            error.message || "Unable to save reservation."
+        );
+
+    } finally {
+        saveReservationButton.disabled = false;
+        saveReservationButton.textContent = "Confirm Reservation";
+    }
+}
+// ADMIN RESERVE DRESS EVENTS
+
+document.getElementById("openReserveDressButton")
+    ?.addEventListener("click", openReserveDressModal);
+
+document.querySelectorAll("[data-close-reserve-dress]")
+    .forEach(button => {
+        button.addEventListener("click", closeReserveDressModal);
+    });
+
+reserveDressSelect?.addEventListener(
+    "change",
+    updateReserveDressPrice
+);
+
+reservePickupDate?.addEventListener("change", () => {
+    reserveReturnDate.min = reservePickupDate.value;
+
+    if (
+        reserveReturnDate.value &&
+        reserveReturnDate.value < reservePickupDate.value
+    ) {
+        reserveReturnDate.value = "";
+    }
+});
+
+reserveDressForm?.addEventListener(
+    "submit",
+    saveAdminReservation
+);
+
 async function loadReservations() {
     const tableBody = document.getElementById("reservationsTableBody");
     if (!tableBody) return;
@@ -2312,6 +2630,7 @@ async function loadReservations() {
 
 
 
+
 function renderReservations() {
     const tableBody = document.getElementById("reservationsTableBody");
     if (!tableBody) return;
@@ -2324,11 +2643,38 @@ function renderReservations() {
         .getElementById("reservationStatusFilter")
         ?.value || "";
 
+    // Display date only, without the Zulu timestamp
+    function formatDateOnly(dateValue) {
+        if (!dateValue) return "—";
+
+        const datePart = String(dateValue).split("T")[0];
+        const parts = datePart.split("-");
+
+        if (parts.length !== 3) return datePart;
+
+        const [year, month, day] = parts.map(Number);
+
+        if (!year || !month || !day) return datePart;
+
+        const date = new Date(year, month - 1, day);
+
+        return date.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+        });
+    }
+
     const filtered = reservations.filter(reservation => {
         const matchesSearch =
-            String(reservation.customerName).toLowerCase().includes(search) ||
-            String(reservation.dressName).toLowerCase().includes(search) ||
-            String(reservation.id).toLowerCase().includes(search);
+            String(reservation.customerName || "")
+                .toLowerCase().includes(search) ||
+            String(reservation.dressName || "")
+                .toLowerCase().includes(search) ||
+            String(reservation.id || "")
+                .toLowerCase().includes(search) ||
+            String(reservation.reservationId || "")
+                .toLowerCase().includes(search);
 
         const matchesStatus =
             !statusFilter || reservation.status === statusFilter;
@@ -2340,7 +2686,9 @@ function renderReservations() {
 
     if (!filtered.length) {
         tableBody.innerHTML = `
-            <tr><td colspan="7">No reservations found.</td></tr>
+            <tr>
+                <td colspan="7">No reservations found.</td>
+            </tr>
         `;
         return;
     }
@@ -2352,18 +2700,26 @@ function renderReservations() {
             tabindex="0"
             title="Click to view reservation details"
         >
-            <td>${escapeHTML(reservation.id)}</td>
-            <td>${escapeHTML(reservation.customerName)}</td>
-            <td>${escapeHTML(reservation.dressName)}</td>
             <td>
-                ${escapeHTML(reservation.pickupDate)}
-                -
-                ${escapeHTML(reservation.returnDate)}
+                ${escapeHTML(formatDateOnly(reservation.reservationDate))}
             </td>
+
+            <td>${escapeHTML(reservation.customerName)}</td>
+
+            <td>${escapeHTML(reservation.dressName)}</td>
+
+            <td>
+                ${escapeHTML(formatDateOnly(reservation.pickupDate))}
+                -
+                ${escapeHTML(formatDateOnly(reservation.returnDate))}
+            </td>
+
             <td>
                 ₱${Number(reservation.rentalPrice || 0).toLocaleString()}
             </td>
+
             <td>${escapeHTML(reservation.status)}</td>
+
             <td>
                 <button type="button" class="reservation-view-btn">
                     View
@@ -2372,6 +2728,7 @@ function renderReservations() {
         </tr>
     `).join("");
 }
+
 
 // Make the entire reservation row clickable
 const reservationsTableBody =

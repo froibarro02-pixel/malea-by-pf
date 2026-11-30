@@ -149,10 +149,14 @@
               <h2>Reservations</h2>
               <p>Manage customer reservations.</p>
             </div>
+
+            <button type="button" class="primary-btn" id="openReserveDressButton">
+              + Reserve Dress
+            </button>
           </div>
           <div class="reservation-toolbar">
             <div class="reservation-search"><span>⌕</span><input id="reservationSearch" type="search"
-                placeholder="Search customer, dress, or reference..."></div>
+                placeholder="Search customer, dress..."></div>
             <select id="reservationStatusFilter" aria-label="Filter reservations by status">
               <option value="">All status</option>
               <option value="Pending">Pending</option>
@@ -172,7 +176,7 @@
             <table class="reservation-table">
               <thead>
                 <tr>
-                  <th>Reference</th>
+                  <th>Reservation Date</th>
                   <th>Customer</th>
                   <th>Dress</th>
                   <th>Rental dates</th>
@@ -260,6 +264,147 @@
     </main>
   </div>
 
+<!-- RESERVE DRESS MODAL -->
+<div class="modal" id="reserveDressModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close-reserve-dress></div>
+
+  <div class="modal-card reserve-dress-modal">
+    <div class="modal-header">
+      <div>
+        <h2>Reserve Dress</h2>
+        <p>Create a reservation directly from the admin panel.</p>
+      </div>
+
+      <button
+        class="icon-btn"
+        type="button"
+        data-close-reserve-dress
+        aria-label="Close"
+      >×</button>
+    </div>
+
+    <form id="reserveDressForm">
+      <div class="form-grid">
+
+        <label class="full">
+    Select Dress
+    <div id="reserveDressGrid" class="reserve-dress-grid"></div>
+
+    <select id="reserveDressSelect" required hidden>
+        <option value="">Choose a dress</option>
+    </select>
+</label>
+        </label>
+
+        <label>
+          Customer Name
+          <input
+            type="text"
+            id="reserveCustomerName"
+            placeholder="Enter customer name"
+            required
+          >
+        </label>
+
+        <label>
+          Contact Number
+          <input
+            type="tel"
+            id="reserveCustomerContact"
+            placeholder="Enter contact number"
+            required
+          >
+        </label>
+
+        <label class="full">
+          Email Address
+          <input
+            type="email"
+            id="reserveCustomerEmail"
+            placeholder="Optional email address"
+          >
+        </label>
+
+        <label>
+          Pickup Date
+          <input type="date" id="reservePickupDate" required>
+        </label>
+
+        <label>
+          Return Date
+          <input type="date" id="reserveReturnDate" required>
+        </label>
+
+        <label>
+          Rental Price (₱)
+          <input
+            type="number"
+            id="reserveRentalPrice"
+            min="0"
+            step="0.01"
+            readonly
+            required
+          >
+        </label>
+
+        <label>
+          Deposit (₱)
+          <input
+            type="number"
+            id="reserveDeposit"
+            min="0"
+            step="0.01"
+            value="0"
+          >
+        </label>
+
+        <label>
+          Payment Status
+          <select id="reservePaymentStatus">
+            <option value="Unpaid">Unpaid</option>
+            <option value="Partially Paid">Partially Paid</option>
+            <option value="Paid">Paid</option>
+          </select>
+        </label>
+
+        <label>
+          Reservation Status
+          <select id="reserveStatus" required>
+            <option value="Confirmed" selected>Confirmed</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </label>
+
+        <label class="full">
+          Notes
+          <textarea
+            id="reserveNotes"
+            rows="3"
+            placeholder="Additional reservation notes (optional)"
+          ></textarea>
+        </label>
+
+      </div>
+
+      <div id="reserveDressMessage" aria-live="polite"></div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="secondary-btn"
+          data-close-reserve-dress
+        >
+          Cancel
+        </button>
+
+        <button type="submit" class="primary-btn" id="saveReservationButton">
+          Confirm Reservation
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
   <!-- RESERVATION DETAILS MODAL -->
   <div class="modal" id="reservationDetailsModal" aria-hidden="true">
     <div class="modal-backdrop" data-close-reservation-details></div>
@@ -331,23 +476,18 @@
           </label>
 
           <label class="full">
-    Dress Photos <span style="color:#9a353d">*</span>
+            Dress Photos <span style="color:#9a353d">*</span>
 
-    <input
-        type="file"
-        id="dressImage"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-    >
+            <input type="file" id="dressImage" accept="image/jpeg,image/png,image/webp" multiple>
 
-    <span class="image-upload-hint">
-        Upload multiple photos · Maximum 10 photos · JPG, PNG or WEBP · 5 MB each
-    </span>
+            <span class="image-upload-hint">
+              Upload multiple photos · Maximum 10 photos · JPG, PNG or WEBP · 5 MB each
+            </span>
 
-    <div id="dressImagePreview" class="dress-image-preview">
-        <span>Select photos to preview them here.</span>
-    </div>
-</label>
+            <div id="dressImagePreview" class="dress-image-preview">
+              <span>Select photos to preview them here.</span>
+            </div>
+          </label>
 
           <label class="full">
             Notes
@@ -362,101 +502,98 @@
       </form>
     </div>
   </div>
-<!-- CONFIRMED RESERVATION CARD MODAL -->
-<div class="modal" id="confirmationCardModal" aria-hidden="true">
-  <div class="modal-backdrop" data-close-confirmation-card></div>
+  <!-- CONFIRMED RESERVATION CARD MODAL -->
+  <div class="modal" id="confirmationCardModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-confirmation-card></div>
 
-  <div class="modal-card confirmation-card-modal">
-    <div class="modal-header">
-      <div>
-        <h2>Reservation Confirmation</h2>
-        <p>Customer pickup reference card</p>
-      </div>
-      <button class="icon-btn" type="button"
-        data-close-confirmation-card aria-label="Close">×</button>
-    </div>
-
-    <div id="confirmationCard" class="renter-confirmation-card">
-      <div class="confirmation-brand">
-        <div class="confirmation-brand-mark">M</div>
+    <div class="modal-card confirmation-card-modal">
+      <div class="modal-header">
         <div>
-          <div class="confirmation-brand-name">MALEA</div>
-          <div class="confirmation-brand-sub">BY PF · DRESS RENTAL</div>
+          <h2>Reservation Confirmation</h2>
+          <p>Customer pickup reference card</p>
         </div>
+        <button class="icon-btn" type="button" data-close-confirmation-card aria-label="Close">×</button>
       </div>
 
-      <div class="confirmation-status">
-        <span class="confirmation-check">✓</span>
-        <div>
-          <strong>RESERVATION CONFIRMED</strong>
-          <span>Your dress is reserved!</span>
+      <div id="confirmationCard" class="renter-confirmation-card">
+        <div class="confirmation-brand">
+          <div class="confirmation-brand-mark">M</div>
+          <div>
+            <div class="confirmation-brand-name">MALEA</div>
+            <div class="confirmation-brand-sub">BY PF · DRESS RENTAL</div>
+          </div>
         </div>
+
+        <div class="confirmation-status">
+          <span class="confirmation-check">✓</span>
+          <div>
+            <strong>RESERVATION CONFIRMED</strong>
+            <span>Your dress is reserved!</span>
+          </div>
+        </div>
+
+        <div class="confirmation-reference">
+          <span>RESERVATION REFERENCE</span>
+          <strong id="cardReference">—</strong>
+        </div>
+
+        <div class="confirmation-card-section">
+          <span class="confirmation-section-title">RENTER INFORMATION</span>
+          <div class="confirmation-info-row">
+            <span>Customer</span>
+            <strong id="cardCustomer">—</strong>
+          </div>
+          <div class="confirmation-info-row">
+            <span>Contact</span>
+            <strong id="cardContact">—</strong>
+          </div>
+        </div>
+
+        <div class="confirmation-card-section">
+          <span class="confirmation-section-title">DRESS DETAILS</span>
+          <div class="confirmation-info-row">
+            <span>Dress</span>
+            <strong id="cardDress">—</strong>
+          </div>
+          <div class="confirmation-info-row">
+            <span>Size / Color</span>
+            <strong id="cardSizeColor">—</strong>
+          </div>
+        </div>
+
+        <div class="confirmation-dates">
+          <div>
+            <span>PICKUP DATE</span>
+            <strong id="cardPickup">—</strong>
+          </div>
+          <div>
+            <span>RETURN DATE</span>
+            <strong id="cardReturn">—</strong>
+          </div>
+        </div>
+
+        <div class="confirmation-card-section confirmation-payment">
+          <span class="confirmation-section-title">PAYMENT DETAILS</span>
+          <div class="confirmation-info-row">
+            <span>Rental Price</span>
+            <strong id="cardPrice">—</strong>
+          </div>
+        </div>
+
+        <div class="confirmation-reminder">
+          Please present this confirmation card when claiming your
+          reserved dress. Thank you for choosing Maléa!
+        </div>
+
+        <div class="confirmation-footer">MALEA BY PF · YOUR MOMENT, YOUR STYLE</div>
       </div>
 
-      <div class="confirmation-reference">
-        <span>RESERVATION REFERENCE</span>
-        <strong id="cardReference">—</strong>
+      <div class="confirmation-card-actions">
+        <button type="button" class="secondary-btn" id="printConfirmationCard">Print</button>
+        <button type="button" class="primary-btn" id="downloadConfirmationCard">Download Image</button>
       </div>
-
-      <div class="confirmation-card-section">
-        <span class="confirmation-section-title">RENTER INFORMATION</span>
-        <div class="confirmation-info-row">
-          <span>Customer</span>
-          <strong id="cardCustomer">—</strong>
-        </div>
-        <div class="confirmation-info-row">
-          <span>Contact</span>
-          <strong id="cardContact">—</strong>
-        </div>
-      </div>
-
-      <div class="confirmation-card-section">
-        <span class="confirmation-section-title">DRESS DETAILS</span>
-        <div class="confirmation-info-row">
-          <span>Dress</span>
-          <strong id="cardDress">—</strong>
-        </div>
-        <div class="confirmation-info-row">
-          <span>Size / Color</span>
-          <strong id="cardSizeColor">—</strong>
-        </div>
-      </div>
-
-      <div class="confirmation-dates">
-        <div>
-          <span>PICKUP DATE</span>
-          <strong id="cardPickup">—</strong>
-        </div>
-        <div>
-          <span>RETURN DATE</span>
-          <strong id="cardReturn">—</strong>
-        </div>
-      </div>
-
-      <div class="confirmation-card-section confirmation-payment">
-        <span class="confirmation-section-title">PAYMENT DETAILS</span>
-        <div class="confirmation-info-row">
-          <span>Rental Price</span>
-          <strong id="cardPrice">—</strong>
-        </div>
-      </div>
-
-      <div class="confirmation-reminder">
-        Please present this confirmation card when claiming your
-        reserved dress. Thank you for choosing Maléa!
-      </div>
-
-      <div class="confirmation-footer">MALEA BY PF · YOUR MOMENT, YOUR STYLE</div>
-    </div>
-
-    <div class="confirmation-card-actions">
-      <button type="button" class="secondary-btn"
-        id="printConfirmationCard">Print</button>
-      <button type="button" class="primary-btn"
-        id="downloadConfirmationCard">Download Image</button>
     </div>
   </div>
-</div>
   <!-- BULK IMPORT MODAL -->
   <div class="modal" id="bulkImportModal" aria-hidden="true">
     <div class="modal-backdrop" data-close-import></div>
@@ -501,7 +638,7 @@
   <!-- EXCELJS: READS SPREADSHEET DATA AND EMBEDDED PHOTOS -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <!-- FIREBASE COMPAT SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
