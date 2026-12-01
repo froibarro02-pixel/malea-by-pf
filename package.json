@@ -11,7 +11,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "firebase-admin": "^14.5.1"
+    "firebase-admin": "13.10.0"
   },
   "devDependencies": {
     "netlify-cli": "^27.17.0"
