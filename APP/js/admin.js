@@ -2275,6 +2275,7 @@ let activeDatePicker = null;
 const reserveRentalPrice = document.getElementById("reserveRentalPrice");
 const reserveDressMessage = document.getElementById("reserveDressMessage");
 const saveReservationButton = document.getElementById("saveReservationButton");
+
 function renderReservationCalendar(type) {
     const isPickup = type === "pickup";
 
@@ -2290,7 +2291,16 @@ function renderReservationCalendar(type) {
 
     const dressId = reserveDressSelect.value;
     const reservedDates = getReservedDatesForDress(dressId);
-    const minimumDate = getMinimumPickupDate();
+
+    // Get today's date using local time
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
 
     const year = selectedMonth.getFullYear();
     const month = selectedMonth.getMonth();
@@ -2300,10 +2310,6 @@ function renderReservationCalendar(type) {
 
     const selectedPickup = reservePickupDate.value;
     const selectedReturn = reserveReturnDate.value;
-
-    const minimumAllowedDate = isPickup
-        ? minimumDate
-        : selectedPickup || minimumDate;
 
     const monthName = selectedMonth.toLocaleDateString("en-US", {
         month: "long",
@@ -2330,19 +2336,26 @@ function renderReservationCalendar(type) {
     }
 
     for (let day = 1; day <= daysInMonth; day++) {
-        const date = new Date(year, month, day);
         const dateString = [
             year,
             String(month + 1).padStart(2, "0"),
             String(day).padStart(2, "0")
         ].join("-");
 
+        const isPastDate = dateString < todayString;
         const isReserved = reservedDates.has(dateString);
-        const isTooEarly = dateString < minimumAllowedDate;
-        const isAfterReturn = isPickup &&
-            selectedReturn && dateString > selectedReturn;
 
-        const isBlocked = isReserved || isTooEarly || isAfterReturn;
+        const isBeforePickup =
+            !isPickup && selectedPickup && dateString < selectedPickup;
+
+        const isAfterReturn =
+            isPickup && selectedReturn && dateString > selectedReturn;
+
+        const isBlocked =
+            isPastDate ||
+            isReserved ||
+            isBeforePickup ||
+            isAfterReturn;
 
         const isSelected = dateString === (
             isPickup ? selectedPickup : selectedReturn
@@ -2363,6 +2376,7 @@ function renderReservationCalendar(type) {
 
     calendar.innerHTML = html;
 }
+
 // Open pickup calendar
 reservePickupDateDisplay?.addEventListener("click", () => {
     if (!reserveDressSelect.value) {
@@ -2530,7 +2544,7 @@ function getReservedDatesForDress(dressId) {
 
         // Block 2 days after return.
         const blockedEnd = new Date(returnDate);
-        blockedEnd.setDate(blockedEnd.getDate() + 2);
+        blockedEnd.setDate(blockedEnd.getDate() + 1)
 
         const current = new Date(blockedStart);
 
@@ -2549,10 +2563,6 @@ function getReservedDatesForDress(dressId) {
 }
 
 function openReserveDressModal() {
-    // Your existing code stays here
-}
-
-function openReserveDressModal() {
     if (!reserveDressModal || !reserveDressForm) return;
 
     // Reset reservation form
@@ -2568,14 +2578,16 @@ function openReserveDressModal() {
     // Load dress options
     populateReserveDressOptions();
 
-    // Apply 2-day advance reservation rule
-    const minimumPickupDate = getMinimumPickupDate();
+    // Get today's local date
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-  
+    const localToday =
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-    // Disable dates earlier than the minimum date
-    reservePickupDate.min = minimumPickupDate;
-    reserveReturnDate.min = minimumPickupDate;
+    // Prevent selecting past dates only
+    reservePickupDate.min = localToday;
+    reserveReturnDate.min = localToday;
 
     // Clear previously selected dates
     reservePickupDate.value = "";
@@ -2834,20 +2846,28 @@ async function saveAdminReservation(event) {
     const notes =
         document.getElementById("reserveNotes").value.trim();
 
+    // Validate required fields.
     if (!customerName || !contact || !pickupDate || !returnDate) {
-        showReserveDressMessage("Please complete all required fields.");
-        return;
-    }
-
-    // Enforce the 2-day advance booking rule.
-    if (pickupDate < getMinimumPickupDate()) {
         showReserveDressMessage(
-            "Reservations must be made at least 2 days before the pickup date."
+            "Please complete all required fields."
         );
-        reservePickupDateDisplay?.focus();
         return;
     }
 
+    // Prevent reservations with past pickup dates.
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const selectedPickupDate = new Date(`${pickupDate}T00:00:00`);
+
+    if (selectedPickupDate < today) {
+        showReserveDressMessage(
+            "Pickup date cannot be in the past."
+        );
+        return;
+    }
+
+    // Validate return date.
     if (returnDate < pickupDate) {
         showReserveDressMessage(
             "Return date cannot be earlier than pickup date."
@@ -2855,20 +2875,23 @@ async function saveAdminReservation(event) {
         return;
     }
 
-    // Check existing reservations and their 2-day buffer periods.
+    // Get unavailable dates from existing Pending and Confirmed reservations.
     const reservedDates = getReservedDatesForDress(selectedDress.id);
 
-    // Include the 2-day buffer before and after the new reservation.
+    // Apply the buffer period to the new reservation:
+    // 2 days before pickup.
     const requestedBlockedStart = new Date(`${pickupDate}T00:00:00`);
     requestedBlockedStart.setDate(
         requestedBlockedStart.getDate() - 2
     );
 
+    // 1 day after return.
     const requestedBlockedEnd = new Date(`${returnDate}T00:00:00`);
     requestedBlockedEnd.setDate(
-        requestedBlockedEnd.getDate() + 2
+        requestedBlockedEnd.getDate() + 1
     );
 
+    // Check whether the new reservation conflicts with existing reservations.
     let hasConflict = false;
     const currentDate = new Date(requestedBlockedStart);
 
@@ -2889,11 +2912,12 @@ async function saveAdminReservation(event) {
 
     if (hasConflict) {
         showReserveDressMessage(
-            "This dress is unavailable because the selected dates overlap an existing reservation or its 2-day buffer."
+            "This dress is unavailable because the selected dates overlap an existing reservation or its buffer period."
         );
         return;
     }
 
+    // Generate reservation reference.
     const reservationId = makeAdminReservationReference();
 
     const reservationData = {
@@ -3524,7 +3548,7 @@ async function updateReservationStatus(id, action) {
         const token = await user.getIdToken();
 
         const response = await fetch(
-            "/.netlify/functions/update-reservation",
+            "https://malea-by-pf.netlify.app/.netlify/functions/update-reservation",
             {
                 method: "POST",
                 headers: {
