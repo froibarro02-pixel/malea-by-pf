@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap');
 * {
     box-sizing: border-box
 }
@@ -2617,4 +2618,1330 @@ button {
 }/* Keep hidden date values invisible */
 .custom-date-picker input[type="hidden"] {
     display: none !important;
+}
+
+/* =========================================
+   MOBILE TOPBAR LAYOUT FIX
+========================================= */
+
+@media (max-width: 700px) {
+    .topbar {
+        height: auto;
+        min-height: 75px;
+        padding: 12px 14px;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .topbar > div:not(.topbar-actions) {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .topbar h1 {
+        font-size: clamp(17px, 5vw, 21px);
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .topbar p {
+        font-size: 10px;
+        line-height: 1.35;
+        margin-top: 4px;
+    }
+
+    .topbar-actions {
+        flex: 0 0 auto;
+        margin-left: auto;
+        gap: 6px;
+    }
+
+    .logout-btn {
+        padding: 8px 9px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 380px) {
+    .topbar {
+        padding-left: 10px;
+        padding-right: 10px;
+        gap: 7px;
+    }
+
+    .topbar-actions {
+        gap: 4px;
+    }
+
+    .logout-btn {
+        padding: 7px 8px;
+        font-size: 10px;
+    }
+}
+
+/* ==========================================
+   DELETED RESERVATION CARD - FIXED LAYOUT
+   ========================================== */
+
+.deleted-reservations-card #deletedReservationsList {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.deleted-reservation-card {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 15px;
+    background: #fff;
+    border: 1px solid #e9e2e3;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.deleted-reservation-photo {
+    width: 130px;
+    height: 175px;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f5e9eb;
+}
+
+.deleted-reservation-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: center;
+}
+
+.deleted-photo-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #5a1f2a;
+    font-family: Georgia, serif;
+    letter-spacing: 2px;
+}
+
+.deleted-photo-placeholder small {
+    margin-top: 7px;
+    color: #887c7f;
+    font-family: Arial, sans-serif;
+    letter-spacing: 0;
+}
+
+.deleted-reservation-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    width: 100%;
+}
+
+.deleted-reservation-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.deleted-reference {
+    color: #5a1f2a;
+    font-size: 11px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.deleted-status {
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #f5e9eb;
+    color: #5a1f2a;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.deleted-reservation-info h3 {
+    margin: 13px 0 3px;
+    color: #30282a;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.deleted-dress-name {
+    margin: 0;
+    color: #887c7f;
+    font-size: 13px;
+}
+
+.deleted-reservation-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.deleted-reservation-meta div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.deleted-reservation-meta span {
+    color: #887c7f;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+
+.deleted-reservation-meta strong {
+    color: #30282a;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.deleted-reservation-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+.deleted-reservation-footer small {
+    color: #887c7f;
+    font-size: 11px;
+}
+
+.deleted-restore-btn {
+    padding: 10px 14px;
+    font-size: 11px;
+    white-space: normal;
+}
+
+.restored-label {
+    color: #557b60;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* MOBILE */
+@media (max-width: 550px) {
+    .deleted-reservation-card {
+        grid-template-columns: 90px minmax(0, 1fr);
+        gap: 11px;
+        padding: 10px;
+    }
+
+    .deleted-reservation-photo {
+        width: 90px;
+        height: 140px;
+    }
+
+    .deleted-reservation-info h3 {
+        margin-top: 9px;
+        font-size: 14px;
+    }
+
+    .deleted-reservation-meta {
+        grid-template-columns: 1fr;
+        gap: 9px;
+        margin-top: 12px;
+    }
+
+    .deleted-reservation-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .deleted-restore-btn {
+        width: 100%;
+    }
+}
+
+/* ==========================================
+   RESERVATION DETAILS MODAL - UI IMPROVEMENT
+   ========================================== */
+
+/* Modal container */
+.reservation-details-card {
+    width: min(760px, 94vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    border-radius: 16px;
+}
+
+/* Modal heading */
+.reservation-details-card .modal-header {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+}
+
+.reservation-details-card .modal-header h2 {
+    font-size: 25px;
+    line-height: 1.25;
+    margin: 0;
+}
+
+.reservation-details-card .modal-header p {
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+/* Dress preview */
+.reservation-details-card .reservation-dress-panel {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    background: #fbf8f6;
+}
+
+.reservation-details-card .reservation-dress-image,
+.reservation-details-card .reservation-dress-placeholder {
+    width: 115px;
+    height: 145px;
+    flex: 0 0 115px;
+    object-fit: cover;
+    border-radius: 9px;
+}
+
+.reservation-details-card .reservation-dress-info h3 {
+    margin: 6px 0;
+    font-size: 19px;
+}
+
+.reservation-details-card .reservation-dress-info p {
+    margin: 4px 0 10px;
+    font-size: 13px;
+}
+
+.reservation-details-card .reservation-dress-price {
+    font-size: 19px;
+    color: #5a1f2a;
+}
+
+/* Detail sections */
+.reservation-details-card .reservation-detail-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.reservation-details-card .reservation-detail-section {
+    margin: 0;
+    padding: 15px 4px;
+    border-bottom: 1px solid #eee7e8;
+}
+
+.reservation-details-card .reservation-detail-section h4 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: #5a1f2a;
+}
+
+/* Customer and payment information */
+.reservation-details-card .reservation-info-grid,
+.reservation-details-card .reservation-date-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 24px;
+    padding: 0;
+}
+
+.reservation-details-card .reservation-info-grid > div,
+.reservation-details-card .reservation-date-grid > div {
+    min-width: 0;
+}
+
+.reservation-details-card .reservation-info-grid span,
+.reservation-details-card .reservation-date-grid span {
+    display: block;
+    margin-bottom: 4px;
+    color: #887c7f;
+    font-size: 11px;
+}
+
+.reservation-details-card .reservation-info-grid strong,
+.reservation-details-card .reservation-date-grid strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.reservation-details-card .reservation-info-grid .full {
+    grid-column: 1 / -1;
+}
+
+/* Action buttons */
+.reservation-details-card .reservation-admin-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #eee7e8;
+}
+
+.reservation-details-card .reservation-admin-actions button {
+    min-height: 40px;
+    padding: 10px 17px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease,
+                transform .2s ease;
+}
+
+.reservation-details-card .reservation-admin-actions button:hover {
+    transform: translateY(-1px);
+}
+
+.reservation-details-card .reservation-admin-actions .primary-btn {
+    background: #5a1f2a;
+    border: 1px solid #5a1f2a;
+    color: #fff;
+}
+
+.reservation-details-card .reservation-admin-actions .primary-btn:hover {
+    background: #43151e;
+}
+
+.reservation-details-card .reservation-admin-actions .secondary-btn {
+    background: #fff;
+    border: 1px solid #d9c5c9;
+    color: #5a1f2a;
+}
+
+.reservation-details-card .reservation-admin-actions .secondary-btn:hover {
+    background: #f5e9eb;
+    border-color: #5a1f2a;
+}
+
+/* Status message */
+.reservation-details-card .reservation-status-note {
+    margin: 14px 0 0;
+    padding: 11px 13px;
+    border-radius: 8px;
+    background: #f8f3f3;
+    color: #887c7f;
+    font-size: 12px;
+}
+
+/* Mobile */
+@media (max-width: 550px) {
+    .reservation-details-card {
+        width: 94vw;
+        max-height: 88vh;
+        padding: 16px;
+    }
+
+    .reservation-details-card .modal-header h2 {
+        font-size: 21px;
+    }
+
+    .reservation-details-card .reservation-dress-panel {
+        gap: 12px;
+        padding: 10px;
+    }
+
+    .reservation-details-card .reservation-dress-image,
+    .reservation-details-card .reservation-dress-placeholder {
+        width: 90px;
+        height: 120px;
+        flex-basis: 90px;
+    }
+
+    .reservation-details-card .reservation-dress-info h3 {
+        font-size: 16px;
+    }
+
+    .reservation-details-card .reservation-info-grid,
+    .reservation-details-card .reservation-date-grid {
+        gap: 12px;
+    }
+
+    .reservation-details-card .reservation-admin-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .reservation-details-card .reservation-admin-actions button {
+        width: 100%;
+        padding: 10px 8px;
+        font-size: 11px;
+    }
+}
+
+/* Align confirmation and delete actions in one row */
+
+.reservation-details-card .reservation-admin-actions {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+}
+
+.reservation-details-card .reservation-admin-actions button {
+    min-width: 175px;
+    min-height: 42px;
+    margin: 0;
+}
+
+/* Keep both buttons aligned on mobile */
+@media (max-width: 550px) {
+    .reservation-details-card .reservation-admin-actions {
+        display: flex;
+        flex-direction: row;
+        justify-content: stretch;
+        gap: 8px;
+    }
+
+    .reservation-details-card .reservation-admin-actions button {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 6px;
+        font-size: 10px;
+    }
+}
+/* Reservation reference number above customer name */
+.reservation-customer-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.reservation-reference-number {
+    display: block;
+    color: var(--burgundy);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+}
+
+.reservation-customer-cell strong {
+    color: var(--text);
+    font-size: 13px;
+}
+/* ==========================================
+   MALEA — DRESS DETAILS MODAL
+   ========================================== */
+
+.dress-details-modal {
+    width: min(780px, 94%);
+    max-width: 780px;
+    padding: 25px;
+    background: #fffdfa;
+    border: 1px solid #eee4e5;
+    border-radius: 18px;
+}
+
+.dress-details-modal .modal-header {
+    margin-bottom: 20px;
+}
+
+.dress-details-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+/* PHOTO GALLERY */
+
+.dress-details-gallery {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 13px;
+    background: #f5efed;
+}
+
+.dress-gallery-viewport {
+    width: 100%;
+    overflow: hidden;
+}
+
+.dress-gallery-track {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+.dress-gallery-track::-webkit-scrollbar {
+    display: none;
+}
+
+.dress-gallery-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: clamp(280px, 48vw, 460px);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5efed;
+}
+
+.dress-gallery-slide img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.dress-gallery-empty {
+    width: 100%;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #927d82;
+    font-size: 14px;
+}
+
+/* GALLERY ARROWS */
+
+.dress-gallery-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(255,255,255,.7);
+    border-radius: 50%;
+    background: rgba(255,255,255,.9);
+    color: var(--burgundy);
+    font-size: 27px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 3px 12px rgba(0,0,0,.12);
+}
+
+.dress-gallery-arrow:hover {
+    background: var(--burgundy);
+    color: #fff;
+}
+
+.dress-gallery-arrow.prev {
+    left: 12px;
+}
+
+.dress-gallery-arrow.next {
+    right: 12px;
+}
+
+/* GALLERY INDICATORS */
+
+.dress-gallery-indicators {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 30px;
+    background: rgba(40, 25, 28, .35);
+}
+
+.dress-gallery-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,.65);
+}
+
+.dress-gallery-dot.active {
+    width: 19px;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.dress-gallery-counter {
+    position: absolute;
+    top: 13px;
+    right: 13px;
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: rgba(40,25,28,.55);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* DRESS INFORMATION */
+
+.dress-details-information {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+}
+
+.dress-details-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.dress-details-eyebrow {
+    display: block;
+    margin-bottom: 6px;
+    color: #9a777f;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.dress-details-title h3 {
+    margin: 0;
+    color: var(--burgundy);
+    font: 600 27px Georgia, serif;
+    overflow-wrap: anywhere;
+}
+
+.dress-details-status {
+    padding: 7px 13px;
+    border-radius: 30px;
+    background: #eaf4eb;
+    color: #426b49;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.dress-details-status.reserved {
+    background: #fff0d9;
+    color: #94651e;
+}
+
+.dress-details-status.rented {
+    background: #f1eafa;
+    color: #6845a0;
+}
+
+.dress-details-status.maintenance {
+    background: #f8e4e5;
+    color: #9a353d;
+}
+
+/* PRICE */
+
+.dress-details-price {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 16px 18px;
+    border: 1px solid #eadbdd;
+    border-radius: 11px;
+    background: #faf4f4;
+}
+
+.dress-details-price span {
+    color: #76666a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dress-details-price strong {
+    color: var(--burgundy);
+    font: 600 25px Georgia, serif;
+}
+
+/* INFORMATION GRID */
+
+.dress-details-section {
+    padding: 18px;
+    border: 1px solid #eee5e5;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.dress-details-section h4 {
+    margin: 0 0 15px;
+    color: var(--burgundy);
+    font: 600 17px Georgia, serif;
+}
+
+.dress-details-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.dress-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.dress-info-item span {
+    color: #95868a;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.dress-info-item strong {
+    color: #403438;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* MEASUREMENTS AND NOTES */
+
+.dress-description {
+    background: #faf7f5;
+}
+
+.dress-description p {
+    margin: 0;
+    color: #65585b;
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+/* ACTION BUTTONS */
+
+.dress-details-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 23px;
+    padding-top: 18px;
+    border-top: 1px solid #eee5e5;
+}
+
+.dress-details-actions button {
+    min-width: 135px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .dress-details-modal {
+        width: 94%;
+        max-height: 92vh;
+        padding: 17px;
+        border-radius: 14px;
+    }
+
+    .dress-gallery-slide {
+        height: 340px;
+    }
+
+    .dress-details-title h3 {
+        font-size: 23px;
+    }
+
+    .dress-details-info-grid {
+        gap: 14px 10px;
+    }
+
+    .dress-details-actions {
+        flex-direction: column-reverse;
+    }
+
+    .dress-details-actions button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 380px) {
+    .dress-gallery-slide {
+        height: 290px;
+    }
+
+    .dress-details-price strong {
+        font-size: 22px;
+    }
+}
+/* ==========================================
+   MALEA INVENTORY CARD ACTION BUTTONS
+   ========================================== */
+
+.dress-card-actions {
+    display: flex;
+    width: 100%;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.dress-card-btn {
+    flex: 1;
+    width: 50%;
+    min-width: 0;
+    min-height: 43px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+/* DETAILS BUTTON */
+.dress-card-btn.details-btn {
+    background: #fff;
+    color: #5a1f2a;
+    border: 1px solid #5a1f2a;
+}
+
+.dress-card-btn.details-btn:hover {
+    background: #f7eef0;
+    border-color: #43151e;
+}
+
+/* RESERVE BUTTON */
+.dress-card-btn.reserve-btn {
+    background: #5a1f2a;
+    color: #fff;
+    border: 1px solid #5a1f2a;
+}
+
+.dress-card-btn.reserve-btn:hover {
+    background: #43151e;
+    border-color: #43151e;
+}
+
+/* BUTTON INTERACTION */
+.dress-card-btn:active {
+    transform: scale(0.98);
+}
+
+.dress-card-btn:focus-visible {
+    outline: 2px solid #a66b77;
+    outline-offset: 3px;
+}
+/* ==========================================
+   RESERVATION AVAILABILITY CALENDAR
+   ========================================== */
+
+.date-picker-calendar {
+    margin-top: 10px;
+    padding: 15px;
+    background: #fff;
+    border: 1px solid #e9e2e3;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(63, 30, 37, 0.08);
+}
+
+.date-picker-calendar[hidden] {
+    display: none !important;
+}
+
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    color: #5a1f2a;
+}
+
+.calendar-header strong {
+    font-family: Georgia, serif;
+    font-size: 16px;
+}
+
+.calendar-header button {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: #f7eef0;
+    color: #5a1f2a;
+    font-size: 21px;
+}
+
+.calendar-weekdays,
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    text-align: center;
+}
+
+.calendar-weekdays {
+    margin-bottom: 8px;
+}
+
+.calendar-weekdays span {
+    color: #887c7f;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.calendar-day {
+    position: relative;
+    min-width: 0;
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 7px;
+    background: #f7eef0;
+    color: #5a1f2a;
+    font-size: 12px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.calendar-day:not(:disabled):hover {
+    background: #5a1f2a;
+    color: #fff;
+}
+
+.calendar-day.selected {
+    background: #5a1f2a;
+    color: #fff;
+}
+
+.calendar-day:disabled,
+.calendar-day.reserved {
+    background: #e8e5e5;
+    color: #aaa2a3;
+    cursor: not-allowed;
+    text-decoration: line-through;
+    opacity: 1;
+}
+
+.calendar-day:disabled:hover {
+    background: #e8e5e5;
+    color: #aaa2a3;
+}
+
+.calendar-empty {
+    aspect-ratio: 1;
+}
+
+@media (max-width: 480px) {
+    .date-picker-calendar {
+        padding: 10px;
+    }
+
+    .calendar-weekdays,
+    .calendar-days {
+        gap: 3px;
+    }
+
+    .calendar-day {
+        font-size: 11px;
+    }
+}
+
+/* =========================================
+   RESERVATION FORM - LAYOUT FIX
+========================================= */
+
+.reserve-dress-modal {
+    width: min(760px, 94vw);
+    max-width: 760px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.reserve-dress-modal #reserveDressForm .reservation-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+/* Stack labels above their fields */
+.reserve-dress-modal #reserveDressForm label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    min-width: 0;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Consistent field sizing */
+.reserve-dress-modal #reserveDressForm input,
+.reserve-dress-modal #reserveDressForm select,
+.reserve-dress-modal #reserveDressForm textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid #d8c9c7;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+    font: inherit;
+    font-size: 14px;
+}
+
+.reserve-dress-modal #reserveDressForm textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+/* Full-width elements */
+.reserve-dress-modal #reserveDressForm .full,
+.reserve-dress-modal #reserveDressForm .selected-reservation-dress,
+.reserve-dress-modal #reserveDressForm .reservation-form-section,
+.reserve-dress-modal #reserveDressForm .modal-actions {
+    grid-column: 1 / -1;
+}
+
+/* Date fields occupy the full width */
+.reserve-dress-modal #reserveDressForm label:has(#reservePickupDateDisplay),
+.reserve-dress-modal #reserveDressForm label:has(#reserveReturnDateDisplay) {
+    grid-column: 1 / -1;
+}
+
+/* Selected dress preview */
+.selected-reservation-dress {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid #eadbd8;
+    border-radius: 12px;
+    background: #faf6f3;
+}
+
+.selected-reservation-image {
+    flex: 0 0 90px;
+    width: 90px;
+    height: 110px;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.selected-reservation-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.selected-reservation-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+/* Section headings */
+.reserve-dress-modal #reserveDressForm h3,
+.reserve-dress-modal #reserveDressForm h4 {
+    grid-column: 1 / -1;
+    margin: 12px 0 0;
+    color: #49202b;
+}
+
+/* Form action buttons */
+.reserve-dress-modal #reserveDressForm .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid #eadbd8;
+}
+
+.reserve-dress-modal #reserveDressForm .modal-actions button {
+    min-height: 44px;
+    padding: 10px 22px;
+    border-radius: 9px;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+    .reserve-dress-modal {
+        width: 95vw;
+        max-height: 92vh;
+        padding: 18px;
+    }
+
+    .reserve-dress-modal #reserveDressForm .reservation-form-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .reserve-dress-modal #reserveDressForm .reservation-form-grid > * {
+        grid-column: 1 / -1;
+    }
+
+    .selected-reservation-image {
+        flex-basis: 75px;
+        width: 75px;
+        height: 95px;
+    }
+
+    .reserve-dress-modal #reserveDressForm .modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    .reserve-dress-modal #reserveDressForm .modal-actions button {
+        width: 100%;
+    }
+}
+
+/* Hide the redundant preselected dress dropdown */
+#reserveDressSelect[hidden] {
+    display: none !important;
+}
+
+/* ==========================================
+   MALEA SIMPLIFIED INVENTORY CARD
+   ========================================== */
+
+.dress-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 8px;
+}
+
+.dress-card-header h3 {
+    margin: 0;
+    color: #3f2028;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.dress-card-price {
+    margin: 0;
+    color: #5a1f2a;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.dress-card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dress-card-actions {
+    margin-top: 10px;
+}
+
+/* ========================================
+   MALEA INVENTORY CARD DESIGN
+======================================== */
+
+.dress-card {
+    overflow: hidden;
+    cursor: pointer;
+    background: #FFFAF5;
+    border-radius: 15px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.dress-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 22px rgba(90, 31, 42, 0.12);
+}
+
+.dress-card:focus-visible {
+    outline: 2px solid #5A1F2A;
+    outline-offset: 3px;
+}
+
+/* Dress Photo */
+.dress-card-image {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: #F4ECE6;
+}
+
+.dress-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Card Text Area */
+.dress-card-content {
+    padding: 12px 8px 14px;
+    text-align: center;
+    background: #FFFAF5;
+}
+
+/* Dress Name and Size */
+.inventory-dress-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    line-height: 1.35;
+    color: #4A202B;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+/* Rental Price */
+.inventory-dress-price {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #5A1F2A;
+    margin: 7px 0 0;
+}
+
+/* No Photo Placeholder */
+.dress-card-image-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #887B7B;
+    background: #F4ECE6;
 }

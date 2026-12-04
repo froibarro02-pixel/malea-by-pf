@@ -9,9 +9,244 @@ const COLLECTION_NAME = 'dresses';
 // Reservation writes must remain server-side; do not write reservation documents directly from this page.
 
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+
+const RESERVATIONS_COLLECTION = 'reservations';
+
+async function loadClientReservations() {
+    try {
+        const response = await fetch(
+            `${FIRESTORE_BASE}/${RESERVATIONS_COLLECTION}?key=${encodeURIComponent(API_KEY)}`
+        );
+
+        if (!response.ok) {
+            throw new Error(`Failed to load reservations (HTTP ${response.status}).`);
+        }
+
+        const data = await response.json();
+
+        state.reservations = (data.documents || []).map(doc => {
+            const fields = convertFields(doc.fields || {});
+
+            return {
+                id: (doc.name || '').split('/').pop(),
+                dressId: String(fields.dressId || ''),
+                pickupDate: String(fields.pickupDate || ''),
+                returnDate: String(fields.returnDate || ''),
+                status: String(fields.status || '')
+            };
+        });
+
+        console.log(
+            'Client reservation records loaded:',
+            state.reservations.length
+        );
+
+    } catch (error) {
+        console.error('Client reservation loading error:', error);
+        state.reservations = [];
+    }
+}
+
+function getReservedDatesForDress(dressId) {
+    const reservedDates = new Set();
+
+    if (!dressId || !Array.isArray(state.reservations)) {
+        return reservedDates;
+    }
+
+    state.reservations.forEach(reservation => {
+        const status = String(reservation.status || '').toLowerCase();
+
+        if (
+            reservation.dressId !== dressId ||
+            !['pending', 'confirmed'].includes(status)
+        ) {
+            return;
+        }
+
+        const pickup = new Date(`${reservation.pickupDate}T00:00:00`);
+        const returnDate = new Date(`${reservation.returnDate}T00:00:00`);
+
+        if (
+            isNaN(pickup.getTime()) ||
+            isNaN(returnDate.getTime()) ||
+            returnDate < pickup
+        ) {
+            return;
+        }
+
+        // Block 2 days before pickup.
+        const blockedStart = new Date(pickup);
+        blockedStart.setDate(blockedStart.getDate() - 2);
+
+        // Block 1 day after return.
+        const blockedEnd = new Date(returnDate);
+        blockedEnd.setDate(blockedEnd.getDate() + 1);
+
+        const current = new Date(blockedStart);
+
+        while (current <= blockedEnd) {
+            const year = current.getFullYear();
+            const month = String(current.getMonth() + 1).padStart(2, '0');
+            const day = String(current.getDate()).padStart(2, '0');
+
+            reservedDates.add(`${year}-${month}-${day}`);
+
+            current.setDate(current.getDate() + 1);
+        }
+    });
+
+    return reservedDates;
+}
+
+// Custom reservation calendar state.
+const calendarState = {
+    pickup: new Date(),
+    return: new Date()
+};
+
+function calendarDateKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+function parseCalendarDate(value) {
+    if (!value) return null;
+
+    const parts = value.split('-').map(Number);
+
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return null;
+    }
+
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+
+function rangeHasBlockedDates(startDate, endDate, reservedDates) {
+    const current = new Date(startDate);
+
+    while (current <= endDate) {
+        if (reservedDates.has(calendarDateKey(current))) {
+            return true;
+        }
+
+        current.setDate(current.getDate() + 1);
+    }
+
+    return false;
+}
+
+function isCalendarDateAvailable(type, date, reservedDates) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (date < today) return false;
+
+    const pickupDate = parseCalendarDate($('pickupDate').value);
+    const returnDate = parseCalendarDate($('returnDate').value);
+
+    if (type === 'pickup') {
+        if (returnDate && date > returnDate) return false;
+
+        const endDate = returnDate || date;
+
+        return !rangeHasBlockedDates(date, endDate, reservedDates);
+    }
+
+    if (type === 'return') {
+        if (pickupDate && date < pickupDate) return false;
+
+        const startDate = pickupDate || date;
+
+        return !rangeHasBlockedDates(startDate, date, reservedDates);
+    }
+
+    return false;
+}
+
+function renderDateCalendar(type) {
+    const calendar = $(type === 'pickup' ? 'pickupCalendar' : 'returnCalendar');
+    if (!calendar || !state.selectedDress) return;
+
+    const monthDate = calendarState[type];
+    const year = monthDate.getFullYear();
+    const month = monthDate.getMonth();
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const reservedDates = getReservedDatesForDress(state.selectedDress.id);
+
+    const selectedValue = $(type === 'pickup' ? 'pickupDate' : 'returnDate').value;
+
+    let daysHTML = '';
+
+    for (let i = 0; i < firstDay; i++) {
+        daysHTML += '<span class="calendar-empty"></span>';
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month, day);
+        const dateKey = calendarDateKey(date);
+
+        const available = isCalendarDateAvailable(
+            type,
+            date,
+            reservedDates
+        );
+
+        const selected = selectedValue === dateKey;
+
+        daysHTML += `
+            <button
+                type="button"
+                class="calendar-day ${selected ? 'selected' : ''} ${!available ? 'disabled' : ''}"
+                data-calendar-date="${dateKey}"
+                data-calendar-type="${type}"
+                ${!available ? 'disabled' : ''}
+            >
+                ${day}
+            </button>
+        `;
+    }
+
+    calendar.innerHTML = `
+        <div class="calendar-header">
+            <button type="button" data-calendar-prev="${type}" aria-label="Previous month">‹</button>
+            <strong>
+                ${monthDate.toLocaleDateString('en-PH', {
+                    month: 'long',
+                    year: 'numeric'
+                })}
+            </strong>
+            <button type="button" data-calendar-next="${type}" aria-label="Next month">›</button>
+        </div>
+
+        <div class="calendar-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span>
+            <span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+
+        <div class="calendar-days">
+            ${daysHTML}
+        </div>
+
+        <p class="calendar-legend">
+            Disabled dates are unavailable due to existing reservations.
+        </p>
+    `;
+
+    calendar.hidden = false;
+}
+
+
 const STATUS_OPTIONS = ['Available', 'Reserved', 'Borrowed', 'Unavailable'];
 const state = {
   dresses: [],
+  reservations: [],
   filtered: [],
   selectedDress: null,
   selectedPhotoIndex: 0,
@@ -917,6 +1152,36 @@ async function submitReservation(event) {
     return;
   }
 
+
+    // Refresh reservations before checking availability.
+    await loadClientReservations();
+
+    const reservedDates = getReservedDatesForDress(dress.id);
+
+    const requestedStart = new Date(`${pickupDate}T00:00:00`);
+    const requestedEnd = new Date(`${returnDate}T00:00:00`);
+
+    const current = new Date(requestedStart);
+
+    while (current <= requestedEnd) {
+        const year = current.getFullYear();
+        const month = String(current.getMonth() + 1).padStart(2, '0');
+        const day = String(current.getDate()).padStart(2, '0');
+
+        const dateString = `${year}-${month}-${day}`;
+
+        if (reservedDates.has(dateString)) {
+            setBookingMessage(
+                'These dates are unavailable because this dress has an existing reservation or date buffer. Please choose different dates.',
+                'error'
+            );
+            return;
+        }
+
+        current.setDate(current.getDate() + 1);
+    }
+
+
   if (!customerName || !customerPhone) {
     setBookingMessage(
       'Please enter your name and contact number.',
@@ -1313,6 +1578,91 @@ photoWrap.addEventListener('click', event => {
       $('returnDate').value = '';
     }
   });
+
+// Custom calendar open buttons.
+document.querySelectorAll('[data-open-calendar]').forEach(button => {
+    button.addEventListener('click', async () => {
+        const type = button.dataset.openCalendar;
+
+        if (!state.selectedDress) {
+            showToast('Please select a dress first.');
+            return;
+        }
+
+        // Refresh Admin Panel reservations before displaying dates.
+        await loadClientReservations();
+
+        const selectedValue = $(
+            type === 'pickup' ? 'pickupDate' : 'returnDate'
+        ).value;
+
+        const selectedDate = parseCalendarDate(selectedValue);
+
+        calendarState[type] = selectedDate || new Date();
+
+        renderDateCalendar(type);
+    });
+});
+
+// Calendar date selection and month navigation.
+['pickupCalendar', 'returnCalendar'].forEach(calendarId => {
+    const calendar = $(calendarId);
+
+    calendar.addEventListener('click', event => {
+        const type = calendarId === 'pickupCalendar'
+            ? 'pickup'
+            : 'return';
+
+        const previousButton = event.target.closest('[data-calendar-prev]');
+        const nextButton = event.target.closest('[data-calendar-next]');
+        const dateButton = event.target.closest('[data-calendar-date]');
+
+        if (previousButton) {
+            calendarState[type].setMonth(
+                calendarState[type].getMonth() - 1
+            );
+            renderDateCalendar(type);
+            return;
+        }
+
+        if (nextButton) {
+            calendarState[type].setMonth(
+                calendarState[type].getMonth() + 1
+            );
+            renderDateCalendar(type);
+            return;
+        }
+
+        if (dateButton && !dateButton.disabled) {
+            const selectedDate = dateButton.dataset.calendarDate;
+
+            if (type === 'pickup') {
+                $('pickupDate').value = selectedDate;
+
+                const returnValue = $('returnDate').value;
+
+                if (returnValue && returnValue < selectedDate) {
+                    $('returnDate').value = '';
+                }
+
+            } else {
+                $('returnDate').value = selectedDate;
+            }
+
+            calendar.hidden = true;
+
+            // Refresh the other calendar's date restrictions.
+            const otherType = type === 'pickup' ? 'return' : 'pickup';
+            const otherCalendar = $(
+                otherType === 'pickup' ? 'pickupCalendar' : 'returnCalendar'
+            );
+
+            if (!otherCalendar.hidden) {
+                renderDateCalendar(otherType);
+            }
+        }
+    });
+});
 
   // Close modal using Escape key
   document.addEventListener('keydown', closeOnEscape);

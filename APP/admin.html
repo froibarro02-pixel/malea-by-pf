@@ -150,7 +150,7 @@
               <p>Manage customer reservations.</p>
             </div>
 
-            <button type="button" class="primary-btn" id="openReserveDressButton">
+            <button type="button" class="primary-btn" data-section="inventory" onclick="showSection('inventory')">
               + Reserve Dress
             </button>
           </div>
@@ -165,6 +165,9 @@
               <option value="Completed">Completed</option>
             </select>
             <button type="button" class="secondary-btn" id="refreshReservationsButton">↻ Refresh</button>
+            <button type="button" class="secondary-btn" id="openDeletedReservationsButton">
+              Cancelled History
+            </button>
           </div>
           <div class="reservation-summary">
             <div><span>Total reservations</span><strong id="reservationTotal">0</strong></div>
@@ -266,7 +269,8 @@
 
   <!-- RESERVE DRESS MODAL -->
   <div class="modal" id="reserveDressModal" aria-hidden="true">
-    <div class="modal-backdrop" data-close-reserve-dress></div>
+    <div class="modal-backdrop" id="deletedReservationsBackdrop" onclick="closeDeletedReservationsModal()">
+    </div>
 
     <div class="modal-card reserve-dress-modal">
       <div class="modal-header">
@@ -279,27 +283,54 @@
       </div>
 
       <form id="reserveDressForm">
-        <div class="form-grid">
-
-          <div class="full reserve-dress-selector">
-            <label class="reserve-dress-label">Select Dress</label>
-
-            <button type="button" id="reserveDressDropdownButton" class="reserve-dress-dropdown-button"
-              aria-expanded="false" aria-controls="reserveDressDropdown">
-              <span id="reserveDressSelectedText">Choose a dress</span>
-              <span class="reserve-dropdown-arrow">⌄</span>
-            </button>
-
-            <div id="reserveDressDropdown" class="reserve-dress-dropdown" hidden>
-              <div id="reserveDressOptions" class="reserve-dress-options"></div>
+        <div class="form-grid reservation-form-grid">
+          <!-- PRESELECTED DRESS -->
+          <div class="full selected-reservation-dress" id="selectedReservationDress">
+            <div class="selected-reservation-image">
+              <img id="selectedReservationDressImage" src="" alt="Selected dress">
             </div>
-
-            <select id="reserveDressSelect" hidden>
-              <option value="">Choose a dress</option>
-            </select>
+            <div class="selected-reservation-info">
+              <span>SELECTED DRESS</span>
+              <strong id="selectedReservationDressName">Selected Dress</strong>
+              <small id="selectedReservationDressDetails"></small>
+              <strong class="selected-reservation-price" id="selectedReservationDressPrice">₱0</strong>
+            </div>
           </div>
 
+          <!-- Keep this hidden select for existing JavaScript and saving logic -->
+          <select id="reserveDressSelect" hidden>
+            <option value="">Choose a dress</option>
+          </select>
+
+          <!-- 1. RENTAL SCHEDULE -->
+          <div class="full reservation-form-section">
+            <h3>Rental Schedule</h3>
+            <p>Select your pickup and return dates first.</p>
+          </div>
+
+          <label>
+            Pickup Date
+            <div class="custom-date-picker" id="reservePickupDatePicker">
+              <input type="text" id="reservePickupDateDisplay" placeholder="Select pickup date" readonly required>
+              <input type="hidden" id="reservePickupDate">
+              <div class="date-picker-calendar" id="reservePickupCalendar" hidden></div>
+            </div>
           </label>
+
+          <label>
+            Return Date
+            <div class="custom-date-picker" id="reserveReturnDatePicker">
+              <input type="text" id="reserveReturnDateDisplay" placeholder="Select return date" readonly required>
+              <input type="hidden" id="reserveReturnDate">
+              <div class="date-picker-calendar" id="reserveReturnCalendar" hidden></div>
+            </div>
+          </label>
+
+          <!-- 2. CUSTOMER DETAILS -->
+          <div class="full reservation-form-section" id="reservationCustomerSection">
+            <h3>Customer Details</h3>
+            <p>Enter the renter's information.</p>
+          </div>
 
           <label>
             Customer Name
@@ -316,49 +347,15 @@
             <input type="email" id="reserveCustomerEmail" placeholder="Optional email address">
           </label>
 
-        
-<label>
-    Pickup Date
-    <div class="custom-date-picker" id="reservePickupDatePicker">
-        <input
-            type="text"
-            id="reservePickupDateDisplay"
-            placeholder="Select pickup date"
-            readonly
-            required
-        >
-        <input type="hidden" id="reservePickupDate">
-        <div
-            class="date-picker-calendar"
-            id="reservePickupCalendar"
-            hidden
-        ></div>
-    </div>
-</label>
-
-<label>
-    Return Date
-    <div class="custom-date-picker" id="reserveReturnDatePicker">
-        <input
-            type="text"
-            id="reserveReturnDateDisplay"
-            placeholder="Select return date"
-            readonly
-            required
-        >
-        <input type="hidden" id="reserveReturnDate">
-        <div
-            class="date-picker-calendar"
-            id="reserveReturnCalendar"
-            hidden
-        ></div>
-    </div>
-</label>
-
+          <!-- 3. RENTAL AND PAYMENT -->
+          <div class="full reservation-form-section">
+            <h3>Rental & Payment Details</h3>
+            <p>Review the rental price and payment information.</p>
+          </div>
 
           <label>
             Rental Price (₱)
-            <input type="number" id="reserveRentalPrice" min="0" step="0.01" readonly required>
+            <input type="number" id="reserveRentalPrice" min="0" step="0.01" required>
           </label>
 
           <label>
@@ -387,9 +384,7 @@
             Notes
             <textarea id="reserveNotes" rows="3" placeholder="Additional reservation notes (optional)"></textarea>
           </label>
-
         </div>
-
         <div id="reserveDressMessage" aria-live="polite"></div>
 
         <div class="modal-actions">
@@ -419,6 +414,37 @@
       <div id="reservationDetailsContent" class="reservation-details-content"></div>
       <div class="modal-actions"><button type="button" class="secondary-btn"
           data-close-reservation-details>Close</button></div>
+    </div>
+  </div>
+
+  <!-- DRESS DETAILS MODAL -->
+  <div class="modal" id="dressDetailsModal" aria-hidden="true">
+
+    <div class="modal-backdrop" data-close-dress-details></div>
+
+    <div class="modal-card dress-details-modal">
+
+      <div class="modal-header">
+        <div>
+          <h2>Dress Details</h2>
+          <p>Review the selected dress information.</p>
+        </div>
+
+        <button type="button" class="icon-btn" data-close-dress-details>×</button>
+      </div>
+
+      <div id="dressDetailsContent"></div>
+
+      <div class="dress-details-actions">
+        <button type="button" class="secondary-btn" id="detailsEditButton">
+          Edit Dress
+        </button>
+
+        <button type="button" class="primary-btn" id="detailsReserveButton">
+          Reserve Dress
+        </button>
+      </div>
+
     </div>
   </div>
 
@@ -663,6 +689,33 @@
   </script>
 
   <script src="js/admin.js?"></script>
+
+  <!-- DELETED RESERVATIONS MODAL -->
+  <div class="modal" id="deletedReservationsModal" aria-hidden="true">
+
+    <div class="modal-backdrop" id="deletedReservationsBackdrop"></div>
+
+    <div class="modal-card deleted-reservations-card">
+
+      <div class="modal-header">
+        <div>
+          <h2>Cancelled Reservation History</h2>
+          <p>View and restore previously deleted reservations.</p>
+        </div>
+
+        <button type="button" class="icon-btn" id="closeDeletedReservationsButton"
+          onclick="closeDeletedReservationsModal()" aria-label="Close">
+          &times;
+        </button>
+      </div>
+
+      <div id="deletedReservationsList">
+        <p class="empty-state">Loading deleted reservations...</p>
+      </div>
+
+    </div>
+  </div>
+
 </body>
 
 </html>
