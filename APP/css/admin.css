@@ -465,7 +465,8 @@ button {
     z-index: 100
 }
 
-.modal.open {
+.modal.open,
+.modal.active {
     display: flex
 }
 
@@ -691,112 +692,6 @@ button {
         height: 95px
     }
 }
-
-/* ==========================================
-   DRESS MODAL
-   ========================================== */
-
-.modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    align-items: center;
-    justify-content: center;
-}
-
-.modal.active {
-    display: flex;
-}
-
-.modal-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.55);
-}
-
-.modal-card {
-    position: relative;
-    z-index: 2;
-    width: min(700px, 92%);
-    max-height: 90vh;
-    overflow-y: auto;
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 24px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-}
-
-.modal-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 24px;
-}
-
-.modal-header h2 {
-    margin: 0 0 6px;
-}
-
-.modal-header p {
-    margin: 0;
-    color: #777;
-}
-
-.icon-btn {
-    border: none;
-    background: transparent;
-    font-size: 28px;
-    cursor: pointer;
-    padding: 4px 8px;
-}
-
-.form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-}
-
-.form-grid label {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    font-weight: 600;
-}
-
-.form-grid input,
-.form-grid select,
-.form-grid textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 11px 12px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font: inherit;
-}
-
-.form-grid .full {
-    grid-column: 1 / -1;
-}
-
-@media (max-width: 600px) {
-
-    .form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .form-grid .full {
-        grid-column: auto;
-    }
-
-    .modal-card {
-        width: 90%;
-        padding: 20px;
-    }
-
-}
-
 
 /* LOGIN SCREEN */
 #loginScreen {

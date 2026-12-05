@@ -119,35 +119,35 @@ function convertFirestoreDocument(document) {
     }
 
     return {
-    id: document.name
-        ? document.name.split("/").pop()
-        : "",
+        id: document.name
+            ? document.name.split("/").pop()
+            : "",
 
-    name: fields.name?.stringValue || "",
-    category: fields.category?.stringValue || "",
-    size: fields.size?.stringValue || "",
+        name: fields.name?.stringValue || "",
+        category: fields.category?.stringValue || "",
+        size: fields.size?.stringValue || "",
 
-    price: Number(
-        fields.price?.doubleValue ??
-        fields.price?.integerValue ??
-        0
-    ),
+        price: Number(
+            fields.price?.doubleValue ??
+            fields.price?.integerValue ??
+            0
+        ),
 
-    availability:
-        fields.availability?.stringValue || "Available",
+        availability:
+            fields.availability?.stringValue || "Available",
 
-    enabled: fields.enabled?.booleanValue !== false,
+        enabled: fields.enabled?.booleanValue !== false,
 
-    color: fields.color?.stringValue || "",
-    notes: fields.notes?.stringValue || "",
+        color: fields.color?.stringValue || "",
+        notes: fields.notes?.stringValue || "",
 
-    imageUrl,
-    imagePublicId,
-    photos,
+        imageUrl,
+        imagePublicId,
+        photos,
 
-    createdAt: fields.createdAt?.stringValue || "",
-    updatedAt: fields.updatedAt?.stringValue || ""
-};
+        createdAt: fields.createdAt?.stringValue || "",
+        updatedAt: fields.updatedAt?.stringValue || ""
+    };
 }
 
 
@@ -226,21 +226,147 @@ function updateCategorySuggestions() {
 
 
 
+function populateCategoryFilter() {
+    if (!categoryFilter) return;
+
+    const selectedCategory = categoryFilter.value;
+
+    const categories = [
+        ...new Map(
+            dresses
+                .map(dress => String(dress.category || "").trim())
+                .filter(Boolean)
+                .map(category => [category.toLowerCase(), category])
+        ).values()
+    ].sort((a, b) => a.localeCompare(b));
+
+    categoryFilter.innerHTML = `
+        <option value="">All Categories</option>
+    `;
+
+    categories.forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        categoryFilter.appendChild(option);
+    });
+
+    if (categories.some(
+        category => category.toLowerCase() === selectedCategory.toLowerCase()
+    )) {
+        categoryFilter.value = selectedCategory;
+    }
+}
 
 
 function renderInventory() {
     if (!inventoryGrid) return;
 
+    populateCategoryFilter();
+
     const searchTerm = (searchInput?.value || "").toLowerCase().trim();
     const selectedCategory = categoryFilter?.value || "";
-    const selectedAvailability = availabilityFilter?.value || "";
+    const selectedAvailability = (availabilityFilter?.value || "").toLowerCase();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Convert dates to local date-only values.
+    const parseDate = value => {
+        if (!value) return null;
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return null;
+
+        date.setHours(0, 0, 0, 0);
+        return date;
+    };
+
+    const addDays = (date, days) => {
+        const result = new Date(date);
+        result.setDate(result.getDate() + days);
+        return result;
+    };
+
+    // Get reservation records belonging to a dress.
+    const getDressReservations = dress => {
+        return (reservations || []).filter(reservation =>
+            String(reservation.dressId) === String(dress.id) &&
+            !["rejected", "cancelled", "canceled"].includes(
+                (reservation.status || "").toLowerCase()
+            )
+        );
+    };
+
+    // Determine the actual inventory status.
+    const getDressStatus = dress => {
+        if (dress.enabled === false) return "Disabled";
+
+        const savedAvailability = (dress.availability || "").toLowerCase();
+
+        if (savedAvailability === "maintenance") return "Maintenance";
+
+        const dressReservations = getDressReservations(dress);
+
+        const rentedReservation = dressReservations.find(reservation => {
+            const status = (reservation.status || "").toLowerCase();
+
+            if (status === "rented") return true;
+
+            const pickup = parseDate(reservation.pickupDate);
+            const returned = parseDate(reservation.returnDate);
+
+            return status === "confirmed" &&
+                pickup &&
+                returned &&
+                today >= pickup &&
+                today <= returned;
+        });
+
+        if (rentedReservation) return "Rented";
+
+        const reservedReservation = dressReservations.find(reservation => {
+            const status = (reservation.status || "").toLowerCase();
+
+            if (!["pending", "confirmed"].includes(status)) return false;
+
+            const pickup = parseDate(reservation.pickupDate);
+            const returned = parseDate(reservation.returnDate);
+
+            if (!pickup || !returned) return false;
+
+            const blockedStart = addDays(pickup, -2);
+            const blockedEnd = addDays(returned, 1);
+
+            return today >= blockedStart && today <= blockedEnd;
+        });
+
+        if (reservedReservation) return "Reserved";
+
+        // Check whether a future reservation already blocks availability.
+        const hasUpcomingReservation = dressReservations.some(reservation => {
+            const status = (reservation.status || "").toLowerCase();
+
+            if (!["pending", "confirmed"].includes(status)) return false;
+
+            const pickup = parseDate(reservation.pickupDate);
+            const returned = parseDate(reservation.returnDate);
+
+            if (!pickup || !returned) return false;
+
+            const blockedStart = addDays(pickup, -2);
+            const blockedEnd = addDays(returned, 1);
+
+            return today <= blockedEnd && blockedStart > today;
+        });
+
+        if (hasUpcomingReservation) return "Reserved";
+
+        return "Available";
+    };
 
     const filteredDresses = dresses.filter(dress => {
-        const isEnabled = dress.enabled !== false;
-
-        const displayedAvailability = isEnabled
-            ? dress.availability || "Available"
-            : "Disabled";
+        const actualStatus = getDressStatus(dress);
 
         const matchesSearch = !searchTerm ||
             (dress.name || "").toLowerCase().includes(searchTerm) ||
@@ -255,21 +381,57 @@ function renderInventory() {
         const matchesAvailability =
             !selectedAvailability ||
             selectedAvailability === "all" ||
-            displayedAvailability === selectedAvailability;
+            actualStatus.toLowerCase() === selectedAvailability;
 
         return matchesSearch && matchesCategory && matchesAvailability;
     });
 
     inventoryGrid.innerHTML = "";
 
+    // Dynamic empty-state messages.
     if (emptyState) {
-        emptyState.style.display = filteredDresses.length
-            ? "none"
-            : "block";
+        emptyState.style.display = filteredDresses.length ? "none" : "block";
+
+        const emptyMessages = {
+            reserved: "No Reserved Dress",
+            rented: "No dress rented",
+            maintenance: "No dress for maintenance",
+            disabled: "No disabled dress",
+            available: "No available dress"
+        };
+
+        const message = emptyMessages[selectedAvailability] ||
+            (selectedCategory
+                ? "No dresses found in this category"
+                : "No dresses added yet");
+
+        const heading = emptyState.querySelector("h3");
+        const description = emptyState.querySelector("p");
+
+        if (heading) heading.textContent = message;
+
+        if (description) {
+            description.textContent = filteredDresses.length
+                ? ""
+                : selectedAvailability === "all" || !selectedAvailability
+                    ? "Add your first dress to start building your inventory."
+                    : "There are currently no dresses matching this filter.";
+        }
+
+        const addButton = emptyState.querySelector("button");
+
+        if (addButton) {
+            addButton.style.display =
+                !selectedAvailability || selectedAvailability === "all"
+                    ? ""
+                    : "none";
+        }
     }
 
     filteredDresses.forEach(dress => {
+        const actualStatus = getDressStatus(dress);
         const isEnabled = dress.enabled !== false;
+
         const card = document.createElement("article");
 
         card.className = `dress-card ${!isEnabled ? "dress-disabled" : ""}`;
@@ -299,7 +461,6 @@ function renderInventory() {
             `}
 
             <div class="dress-card-content">
-
                 <h3 class="inventory-dress-name">
                     ${escapeHTML(dress.name || "Unnamed Dress")}
                     (${escapeHTML(dress.size || "N/A")})
@@ -309,18 +470,20 @@ function renderInventory() {
                     ₱${Number(dress.price || 0).toLocaleString("en-PH")}
                 </p>
 
-                ${!isEnabled ? `
-                    <span class="availability-badge disabled">
-                        Disabled
+                ${actualStatus !== "Available" ? `
+                    <span class="availability-badge ${
+                        actualStatus.toLowerCase()
+                    }">
+                        ${escapeHTML(actualStatus)}
                     </span>
                 ` : ""}
-
             </div>
         `;
 
         inventoryGrid.appendChild(card);
     });
 }
+
 
 
 
