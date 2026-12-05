@@ -705,6 +705,7 @@ function closeDressModal() {
 // DRESS DETAILS MODAL
 // ==========================================
 
+
 function openDressDetails(id) {
     const dress = dresses.find(item => String(item.id) === String(id));
 
@@ -714,6 +715,9 @@ function openDressDetails(id) {
     }
 
     activeDressDetailsId = dress.id;
+
+    // Check whether the dress is enabled.
+    const isEnabled = dress.enabled !== false;
 
     // Support the current multi-photo structure and older image records.
     const storedPhotos = Array.isArray(dress.photos) && dress.photos.length
@@ -729,16 +733,31 @@ function openDressDetails(id) {
         .filter(Boolean);
 
     const safeName = escapeHTML(dress.name || "Unnamed Dress");
-    const availability = dress.availability || "Available";
-const isEnabled = dress.enabled !== false;
 
-const toggleButton = document.getElementById("detailsToggleButton");
+    // Disabled status takes priority over availability.
+    const availability = isEnabled
+        ? dress.availability || "Available"
+        : "Disabled";
 
-if (toggleButton) {
-    toggleButton.textContent = isEnabled ? "Disable Dress" : "Enable Dress";
-    toggleButton.classList.toggle("enable-dress-btn", !isEnabled);
-    toggleButton.classList.toggle("disable-dress-btn", isEnabled);
-}
+    // Update Enable/Disable button.
+    const toggleButton = document.getElementById("detailsToggleButton");
+
+    if (toggleButton) {
+        toggleButton.textContent = isEnabled ? "Disable Dress" : "Enable Dress";
+        toggleButton.classList.toggle("enable-dress-btn", !isEnabled);
+        toggleButton.classList.toggle("disable-dress-btn", isEnabled);
+    }
+
+    // Disable reservation button when the dress is disabled.
+    const detailsReserveButton = document.getElementById("detailsReserveButton");
+
+    if (detailsReserveButton) {
+        detailsReserveButton.disabled = !isEnabled;
+        detailsReserveButton.textContent = isEnabled
+            ? "Reserve Dress"
+            : "Disabled";
+    }
+
     const notes = String(dress.notes || "").trim();
 
     dressDetailsContent.innerHTML = `
@@ -964,6 +983,7 @@ if (toggleButton) {
 }
 
 
+
 function closeDressDetails() {
     if (!dressDetailsModal) return;
 
@@ -992,8 +1012,15 @@ detailsToggleButton?.addEventListener("click", () => {
 });
 
 // RESERVE BUTTON
+
 detailsReserveButton?.addEventListener("click", () => {
     if (!activeDressDetailsId) return;
+
+    const dress = dresses.find(
+        item => String(item.id) === String(activeDressDetailsId)
+    );
+
+    if (!dress || dress.enabled === false) return;
 
     const id = activeDressDetailsId;
 

@@ -4002,3 +4002,22 @@ button {
     opacity: 0.45;
     cursor: not-allowed;
 }
+.dress-details-status.disabled {
+    background: #fde8e8;
+    color: #c62828;
+    border: 1px solid #f5b5b5;
+    font-weight: 700;
+}
+
+.availability-badge.disabled {
+    background: #fde8e8;
+    color: #c62828;
+    border: 1px solid #f5b5b5;
+    font-weight: 700;
+}.nav-item[data-section="customers"],
+.nav-item[data-section="calendar"],
+.nav-item[data-section="payments"],
+.nav-item[data-section="reports"],
+.nav-item[data-section="settings"] {
+    display: none !important;
+}
