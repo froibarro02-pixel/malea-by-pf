@@ -93,20 +93,28 @@
         </section>
 
         <section class="section active-section" id="inventorySection">
-          <div class="section-heading">
-            <div>
-              <h2>Dress Inventory</h2>
-              <p>Manage your dresses and rental availability.</p>
-            </div>
-            <button class="primary-btn" data-open-add>+ Add Dress</button>
-          </div>
+      
+<div class="section-heading inventory-heading">
+    <div>
+        <h2>Dress Inventory</h2>
+        <p>Manage your dresses and rental availability.</p>
+    </div>
+</div>
 
-          <div class="inventory-actions">
-            <button type="button" class="secondary-btn" id="openBulkImport">Bulk Import</button>
-            <button type="button" class="secondary-btn" id="undoLastImportButton" disabled>
-              ↶ Undo Last Import
-            </button>
-          </div>
+<div class="inventory-actions">
+    <button type="button" class="primary-btn" data-open-add>
+        + Add Dress
+    </button>
+
+    <button type="button" class="secondary-btn" id="openBulkImport">
+        Bulk Import
+    </button>
+
+    <button type="button" class="secondary-btn" id="undoLastImportButton" disabled>
+        ↶ Undo Last Import
+    </button>
+</div>
+
 
           <div class="toolbar">
             <div class="search-wrap">
@@ -435,15 +443,30 @@
 
       <div id="dressDetailsContent"></div>
 
-      <div class="dress-details-actions">
-        <button type="button" class="secondary-btn" id="detailsEditButton">
-          Edit Dress
-        </button>
+      
+<div class="dress-details-actions">
+    <button
+        type="button"
+        class="secondary-btn"
+        id="detailsEditButton">
+        Edit Dress
+    </button>
 
-        <button type="button" class="primary-btn" id="detailsReserveButton">
-          Reserve Dress
-        </button>
-      </div>
+    <button
+        type="button"
+        class="secondary-btn"
+        id="detailsToggleButton">
+        Disable Dress
+    </button>
+
+    <button
+        type="button"
+        class="primary-btn"
+        id="detailsReserveButton">
+        Reserve Dress
+    </button>
+</div>
+
 
     </div>
   </div>

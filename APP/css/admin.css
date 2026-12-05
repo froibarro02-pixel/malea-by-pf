@@ -3945,3 +3945,60 @@ button {
     color: #887B7B;
     background: #F4ECE6;
 }
+
+/* Disabled dress inventory appearance */
+.availability-badge.disabled {
+    background: #eee8e9;
+    color: #76676a;
+    border: 1px solid #d9ced0;
+}
+
+.dress-card.dress-disabled {
+    border-color: #e2d8da;
+}
+
+.dress-card.dress-disabled .dress-card-image img {
+    filter: grayscale(25%);
+}
+
+.dress-card-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* INVENTORY ACTION BUTTONS */
+.inventory-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0 22px;
+}
+
+.inventory-actions button {
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+/* Bulk Import and Undo buttons */
+.inventory-actions .secondary-btn {
+    background: #fff;
+    border: 1px solid #d9c5c9;
+    color: #5a1f2a;
+}
+
+.inventory-actions .secondary-btn:hover:not(:disabled) {
+    background: #f7eef0;
+    border-color: #5a1f2a;
+}
+
+/* Disabled Undo button */
+.inventory-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

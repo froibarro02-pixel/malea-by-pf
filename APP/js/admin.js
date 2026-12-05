@@ -119,33 +119,35 @@ function convertFirestoreDocument(document) {
     }
 
     return {
-        id: document.name
-            ? document.name.split("/").pop()
-            : "",
+    id: document.name
+        ? document.name.split("/").pop()
+        : "",
 
-        name: fields.name?.stringValue || "",
-        category: fields.category?.stringValue || "",
-        size: fields.size?.stringValue || "",
+    name: fields.name?.stringValue || "",
+    category: fields.category?.stringValue || "",
+    size: fields.size?.stringValue || "",
 
-        price: Number(
-            fields.price?.doubleValue ??
-            fields.price?.integerValue ??
-            0
-        ),
+    price: Number(
+        fields.price?.doubleValue ??
+        fields.price?.integerValue ??
+        0
+    ),
 
-        availability:
-            fields.availability?.stringValue || "Available",
+    availability:
+        fields.availability?.stringValue || "Available",
 
-        color: fields.color?.stringValue || "",
-        notes: fields.notes?.stringValue || "",
+    enabled: fields.enabled?.booleanValue !== false,
 
-        imageUrl,
-        imagePublicId,
-        photos,
+    color: fields.color?.stringValue || "",
+    notes: fields.notes?.stringValue || "",
 
-        createdAt: fields.createdAt?.stringValue || "",
-        updatedAt: fields.updatedAt?.stringValue || ""
-    };
+    imageUrl,
+    imagePublicId,
+    photos,
+
+    createdAt: fields.createdAt?.stringValue || "",
+    updatedAt: fields.updatedAt?.stringValue || ""
+};
 }
 
 
@@ -225,6 +227,7 @@ function updateCategorySuggestions() {
 
 
 
+
 function renderInventory() {
     if (!inventoryGrid) return;
 
@@ -233,15 +236,16 @@ function renderInventory() {
     const selectedAvailability = availabilityFilter?.value || "";
 
     const filteredDresses = dresses.filter(dress => {
-        const name = (dress.name || "").toLowerCase();
-        const category = (dress.category || "").toLowerCase();
-        const color = (dress.color || "").toLowerCase();
+        const isEnabled = dress.enabled !== false;
 
-        const matchesSearch =
-            !searchTerm ||
-            name.includes(searchTerm) ||
-            category.includes(searchTerm) ||
-            color.includes(searchTerm);
+        const displayedAvailability = isEnabled
+            ? dress.availability || "Available"
+            : "Disabled";
+
+        const matchesSearch = !searchTerm ||
+            (dress.name || "").toLowerCase().includes(searchTerm) ||
+            (dress.category || "").toLowerCase().includes(searchTerm) ||
+            (dress.color || "").toLowerCase().includes(searchTerm);
 
         const matchesCategory =
             !selectedCategory ||
@@ -251,7 +255,7 @@ function renderInventory() {
         const matchesAvailability =
             !selectedAvailability ||
             selectedAvailability === "all" ||
-            dress.availability === selectedAvailability;
+            displayedAvailability === selectedAvailability;
 
         return matchesSearch && matchesCategory && matchesAvailability;
     });
@@ -259,57 +263,65 @@ function renderInventory() {
     inventoryGrid.innerHTML = "";
 
     if (emptyState) {
-        emptyState.style.display =
-            filteredDresses.length ? "none" : "block";
+        emptyState.style.display = filteredDresses.length
+            ? "none"
+            : "block";
     }
 
     filteredDresses.forEach(dress => {
+        const isEnabled = dress.enabled !== false;
         const card = document.createElement("article");
 
-        card.className = "dress-card";
+        card.className = `dress-card ${!isEnabled ? "dress-disabled" : ""}`;
+
         card.dataset.dressDetails = dress.id;
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
         card.setAttribute(
             "aria-label",
-            `View ${dress.name || "dress"} details`
+            `View details for ${dress.name}`
         );
 
         const safeImageUrl = getSafeImageUrl(dress.imageUrl);
 
-        const name = dress.name || "Unnamed Dress";
-        const size = dress.size ? ` (${dress.size})` : "";
-        const price =
-            `₱${Number(dress.price || 0).toLocaleString("en-PH")}`;
-
         card.innerHTML = `
-            <div class="dress-card-image">
-                ${safeImageUrl ? `
+            ${safeImageUrl ? `
+                <div class="dress-card-image">
                     <img
                         src="${escapeHTML(safeImageUrl)}"
-                        alt="${escapeHTML(name)}"
+                        alt="${escapeHTML(dress.name || "Dress photo")}"
                         loading="lazy">
-                ` : `
-                    <div class="dress-card-image-placeholder">
-                        No dress photo
-                    </div>
-                `}
-            </div>
+                </div>
+            ` : `
+                <div class="dress-card-image-placeholder">
+                    No dress photo
+                </div>
+            `}
 
             <div class="dress-card-content">
+
                 <h3 class="inventory-dress-name">
-                    ${escapeHTML(name + size)}
+                    ${escapeHTML(dress.name || "Unnamed Dress")}
+                    (${escapeHTML(dress.size || "N/A")})
                 </h3>
 
                 <p class="inventory-dress-price">
-                    ${price}
+                    ₱${Number(dress.price || 0).toLocaleString("en-PH")}
                 </p>
+
+                ${!isEnabled ? `
+                    <span class="availability-badge disabled">
+                        Disabled
+                    </span>
+                ` : ""}
+
             </div>
         `;
 
         inventoryGrid.appendChild(card);
     });
 }
+
 
 
 
@@ -347,11 +359,57 @@ function renderDashboardRecent() {
 // DASHBOARD STATISTICS
 // ==========================================
 
+
 function updateDashboardStats() {
     const setText = (id, value) => {
         const element = document.getElementById(id);
         if (element) element.textContent = value;
     };
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const reservedDressIds = new Set();
+    const rentedDressIds = new Set();
+
+    reservations.forEach(reservation => {
+        const status = String(reservation.status || "").toLowerCase();
+        const dressId = String(reservation.dressId || "");
+
+        if (!dressId) return;
+
+        // Only Pending and Confirmed reservations block inventory.
+        if (!["pending", "confirmed"].includes(status)) return;
+
+        const pickupDate = String(reservation.pickupDate || "");
+        const returnDate = String(reservation.returnDate || "");
+
+        if (!pickupDate || !returnDate) return;
+
+        // Currently rented: confirmed reservation within rental dates.
+        if (
+            status === "confirmed" &&
+            todayString >= pickupDate &&
+            todayString <= returnDate
+        ) {
+            rentedDressIds.add(dressId);
+            return;
+        }
+
+        // Upcoming reservations count as Reserved.
+        if (pickupDate > todayString) {
+            reservedDressIds.add(dressId);
+        }
+    });
+
+    // A dress currently rented should not also count as reserved.
+    rentedDressIds.forEach(id => reservedDressIds.delete(id));
 
     setText("statTotal", dresses.length);
 
@@ -360,15 +418,8 @@ function updateDashboardStats() {
         dresses.filter(d => d.availability === "Available").length
     );
 
-    setText(
-        "statReserved",
-        dresses.filter(d => d.availability === "Reserved").length
-    );
-
-    setText(
-        "statRented",
-        dresses.filter(d => d.availability === "Rented").length
-    );
+    setText("statReserved", reservedDressIds.size);
+    setText("statRented", rentedDressIds.size);
 }
 
 
@@ -679,7 +730,15 @@ function openDressDetails(id) {
 
     const safeName = escapeHTML(dress.name || "Unnamed Dress");
     const availability = dress.availability || "Available";
+const isEnabled = dress.enabled !== false;
 
+const toggleButton = document.getElementById("detailsToggleButton");
+
+if (toggleButton) {
+    toggleButton.textContent = isEnabled ? "Disable Dress" : "Enable Dress";
+    toggleButton.classList.toggle("enable-dress-btn", !isEnabled);
+    toggleButton.classList.toggle("disable-dress-btn", isEnabled);
+}
     const notes = String(dress.notes || "").trim();
 
     dressDetailsContent.innerHTML = `
@@ -925,6 +984,12 @@ detailsEditButton?.addEventListener("click", () => {
     editDress(id);
 });
 
+//enabled/disable button
+detailsToggleButton?.addEventListener("click", () => {
+    if (!activeDressDetailsId) return;
+
+    toggleDressEnabled(activeDressDetailsId);
+});
 
 // RESERVE BUTTON
 detailsReserveButton?.addEventListener("click", () => {
@@ -935,7 +1000,13 @@ detailsReserveButton?.addEventListener("click", () => {
     closeDressDetails();
     openReserveDressModal(id);
 });
+// ENABLE / DISABLE DRESS BUTTON
+document.getElementById("detailsToggleButton")
+    ?.addEventListener("click", () => {
+        if (!activeDressDetailsId) return;
 
+        toggleDressEnabled(activeDressDetailsId);
+    });
 
 // CLOSE BUTTON AND BACKDROP
 document.querySelectorAll("[data-close-dress-details]").forEach(button => {
@@ -1006,7 +1077,91 @@ function editDress(id) {
 // DELETE DRESS
 // ==========================================
 
-async function removeDress(id) {
+async function toggleDressEnabled(id) {
+    const dress = dresses.find(item => String(item.id) === String(id));
+    if (!dress) return;
+
+    const newEnabledState = dress.enabled === false;
+    const action = newEnabledState ? "enable" : "disable";
+
+    if (!confirm(`Are you sure you want to ${action} "${dress.name}"?`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${FIRESTORE_URL}/${encodeURIComponent(id)}?key=${API_KEY}&updateMask.fieldPaths=enabled`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    fields: {
+                        enabled: {
+                            booleanValue: newEnabledState
+                        }
+                    }
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        await loadDresses();
+        openDressDetails(id);
+
+        alert(`Dress ${newEnabledState ? "enabled" : "disabled"} successfully.`);
+    } catch (error) {
+        console.error("Error updating dress status:", error);
+        alert("Unable to update dress status. Please try again.");
+    }
+}
+async function toggleDressEnabled(id) {
+    const dress = dresses.find(item => String(item.id) === String(id));
+    if (!dress) return;
+
+    const newEnabledState = dress.enabled === false;
+    const action = newEnabledState ? "enable" : "disable";
+
+    if (!confirm(`Are you sure you want to ${action} "${dress.name}"?`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${FIRESTORE_URL}/${encodeURIComponent(id)}?key=${API_KEY}&updateMask.fieldPaths=enabled`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    fields: {
+                        enabled: {
+                            booleanValue: newEnabledState
+                        }
+                    }
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        await loadDresses();
+        openDressDetails(id);
+
+        alert(`Dress ${newEnabledState ? "enabled" : "disabled"} successfully.`);
+    } catch (error) {
+        console.error("Error updating dress status:", error);
+        alert("Unable to update dress status. Please try again.");
+    }
+}
+/* async function removeDress(id) {
     const dress = dresses.find(item => item.id === id);
 
     if (!dress) return;
@@ -1037,7 +1192,7 @@ async function removeDress(id) {
         console.error("Delete error:", error);
         showError("Unable to delete dress.\n\n" + error.message);
     }
-}
+} */
 
 
 // ==========================================
@@ -2781,66 +2936,66 @@ document.addEventListener("click", event => {
 
     const dateButton = event.target.closest("[data-calendar-date]");
 
- if (dateButton && !dateButton.disabled) {
-    const date = dateButton.dataset.calendarDate;
-    const type = dateButton.dataset.calendarType;
+    if (dateButton && !dateButton.disabled) {
+        const date = dateButton.dataset.calendarDate;
+        const type = dateButton.dataset.calendarType;
 
-    const formattedDate = new Date(
-        `${date}T00:00:00`
-    ).toLocaleDateString("en-PH", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-    });
+        const formattedDate = new Date(
+            `${date}T00:00:00`
+        ).toLocaleDateString("en-PH", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+        });
 
-    if (type === "pickup") {
-        reservePickupDate.value = date;
-        reservePickupDateDisplay.value = formattedDate;
+        if (type === "pickup") {
+            reservePickupDate.value = date;
+            reservePickupDateDisplay.value = formattedDate;
 
-        // Clear return date if it is no longer valid.
-        if (reserveReturnDate.value && reserveReturnDate.value <= date) {
-            reserveReturnDate.value = "";
-            reserveReturnDateDisplay.value = "";
+            // Clear return date if it is no longer valid.
+            if (reserveReturnDate.value && reserveReturnDate.value <= date) {
+                reserveReturnDate.value = "";
+                reserveReturnDateDisplay.value = "";
+            }
+
+            // Automatically proceed to Return Date.
+            reservePickupCalendar.hidden = true;
+            reserveReturnCalendar.hidden = false;
+            activeDatePicker = "return";
+
+            returnCalendarMonth = reserveReturnDate.value
+                ? new Date(`${reserveReturnDate.value}T00:00:00`)
+                : new Date(`${date}T00:00:00`);
+
+            renderReservationCalendar("return");
+
+        } else {
+            reserveReturnDate.value = date;
+            reserveReturnDateDisplay.value = formattedDate;
+
+            reserveReturnCalendar.hidden = true;
+            activeDatePicker = null;
+
+            // Move down to Customer Details.
+            document.getElementById("reservationCustomerSection")
+                ?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
         }
 
-        // Automatically proceed to Return Date.
-        reservePickupCalendar.hidden = true;
-        reserveReturnCalendar.hidden = false;
-        activeDatePicker = "return";
-
-        returnCalendarMonth = reserveReturnDate.value
-            ? new Date(`${reserveReturnDate.value}T00:00:00`)
-            : new Date(`${date}T00:00:00`);
-
-        renderReservationCalendar("return");
-
-    } else {
-        reserveReturnDate.value = date;
-        reserveReturnDateDisplay.value = formattedDate;
-
-        reserveReturnCalendar.hidden = true;
-        activeDatePicker = null;
-
-        // Move down to Customer Details.
-        document.getElementById("reservationCustomerSection")
-            ?.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
+        return;
     }
 
-    return;
-}
-
     // Close calendars when clicking outside
-   if (
-    !event.target.closest(".custom-date-picker") &&
-    !event.target.closest(".reserve-dress-selector")
-) {
-    reservePickupCalendar.hidden = true;
-    reserveReturnCalendar.hidden = true;
-    activeDatePicker = null;
-}
+    if (
+        !event.target.closest(".custom-date-picker") &&
+        !event.target.closest(".reserve-dress-selector")
+    ) {
+        reservePickupCalendar.hidden = true;
+        reserveReturnCalendar.hidden = true;
+        activeDatePicker = null;
+    }
 });
 function getMinimumPickupDate() {
     const date = new Date();
@@ -3412,19 +3567,27 @@ reserveDressForm?.addEventListener(
     saveAdminReservation
 );
 
+
 async function loadReservations() {
     const tableBody = document.getElementById("reservationsTableBody");
-    if (!tableBody) return;
-
-    tableBody.innerHTML = `
-        <tr><td colspan="7">Loading reservations...</td></tr>
-    `;
 
     try {
-        const response = await fetch(`${RESERVATIONS_URL}?key=${API_KEY}`);
+        if (tableBody) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="7">Loading reservations...</td>
+                </tr>
+            `;
+        }
+
+        const response = await fetch(
+            `${RESERVATIONS_URL}?key=${API_KEY}`
+        );
 
         if (!response.ok) {
-            throw new Error("Failed to load reservations.");
+            throw new Error(
+                `Firestore ${response.status}: ${await response.text()}`
+            );
         }
 
         const data = await response.json();
@@ -3432,14 +3595,16 @@ async function loadReservations() {
         reservations = (data.documents || []).map(doc => {
             const fields = doc.fields || {};
 
-            const getValue = (field) => {
-                if (!fields[field]) return "";
+            const getValue = field => {
+                const value = fields[field];
 
-                return fields[field].stringValue ??
-                    fields[field].integerValue ??
-                    fields[field].doubleValue ??
-                    fields[field].booleanValue ??
-                    fields[field].timestampValue ??
+                if (!value) return "";
+
+                return value.stringValue ??
+                    value.integerValue ??
+                    value.doubleValue ??
+                    value.booleanValue ??
+                    value.timestampValue ??
                     "";
             };
 
@@ -3465,16 +3630,36 @@ async function loadReservations() {
             };
         });
 
-        renderReservations();
+        console.log(
+            "Reservations successfully loaded:",
+            reservations.length
+        );
 
     } catch (error) {
         console.error("Reservation loading error:", error);
 
-        tableBody.innerHTML = `
-            <tr><td colspan="7">Unable to load reservations.</td></tr>
-        `;
+        reservations = [];
+
+        if (tableBody) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="7">
+                        Unable to load reservations.
+                    </td>
+                </tr>
+            `;
+        }
+
+        return;
+
+    } finally {
+        // Always refresh the reservation table and inventory.
+        renderReservations();
+        renderInventory();
+        updateDashboardStats();
     }
 }
+
 // ==========================================
 // DELETED RESERVATION HISTORY
 // ==========================================
@@ -4832,7 +5017,6 @@ window.generateConfirmationCard = generateConfirmationCard;
 // ==========================================
 
 window.editDress = editDress;
-window.removeDress = removeDress;
 window.closeDressModal = closeDressModal;
 window.openAddDressModal = openAddDressModal;
 window.showSection = showSection;
@@ -4907,6 +5091,7 @@ auth.onAuthStateChanged(function (user) {
         appShell.style.display = "";
         loadLastImportHistory();
         loadDresses();
+        loadReservations();
     } else {
         appShell.style.display = "none";
         loginScreen.style.display = "flex";
