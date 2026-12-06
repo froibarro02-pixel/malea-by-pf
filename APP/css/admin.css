@@ -3916,3 +3916,166 @@ button {
 .nav-item[data-section="settings"] {
     display: none !important;
 }
+
+
+/* ======================================
+   MALEA RESERVATION STATUS BADGES
+====================================== */
+
+.reservation-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 85px;
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: capitalize;
+    white-space: nowrap;
+}
+
+/* PENDING - Warm Amber */
+.reservation-status-badge.pending {
+    background-color: #FFF1CC;
+    color: #946200;
+    border: 1px solid #F0D58C;
+}
+
+/* CONFIRMED - Soft Green */
+.reservation-status-badge.confirmed {
+    background-color: #E5F3E9;
+    color: #287443;
+    border: 1px solid #B9DDC4;
+}
+
+/* COMPLETED - Maléa Burgundy */
+.reservation-status-badge.completed {
+    background-color: #F0E2E8;
+    color: #70263F;
+    border: 1px solid #D8B5C3;
+}
+
+/* ======================================
+   LATE RETURN NOTIFICATION PANEL
+====================================== */
+
+.late-return-panel {
+    margin: 22px 0;
+    padding: 20px;
+    background: #fff8f6;
+    border: 1px solid #efd5d2;
+    border-left: 4px solid #a8323e;
+    border-radius: 12px;
+}
+
+.late-return-panel[hidden] {
+    display: none !important;
+}
+
+.late-return-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 16px;
+}
+
+.late-return-heading h3 {
+    margin: 0 0 5px;
+    color: #70263f;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.late-return-heading p {
+    margin: 0;
+    color: #887c7f;
+    font-size: 13px;
+}
+
+.late-return-icon {
+    color: #b42318;
+    margin-right: 7px;
+}
+
+.late-return-count {
+    padding: 7px 12px;
+    background: #f8dfdc;
+    color: #a12626;
+    border: 1px solid #edc2bd;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.late-return-list {
+    display: grid;
+    gap: 10px;
+}
+
+.late-return-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid #f0dfdc;
+    border-radius: 9px;
+}
+
+.late-return-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.late-return-info strong {
+    color: #70263f;
+    font-size: 14px;
+}
+
+.late-return-info span {
+    color: #76696c;
+    font-size: 12px;
+}
+
+.late-return-overdue {
+    color: #b42318 !important;
+    font-weight: 700;
+}
+
+.late-return-view-btn {
+    flex-shrink: 0;
+    padding: 9px 14px;
+    background: #5a1f2a;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.late-return-view-btn:hover {
+    background: #702f3d;
+}
+
+@media (max-width: 600px) {
+    .late-return-heading {
+        align-items: flex-start;
+    }
+
+    .late-return-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .late-return-view-btn {
+        width: 100%;
+    }
+}

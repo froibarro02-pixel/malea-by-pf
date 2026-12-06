@@ -471,9 +471,8 @@ function renderInventory() {
                 </p>
 
                 ${actualStatus !== "Available" ? `
-                    <span class="availability-badge ${
-                        actualStatus.toLowerCase()
-                    }">
+                    <span class="availability-badge ${actualStatus.toLowerCase()
+                }">
                         ${escapeHTML(actualStatus)}
                     </span>
                 ` : ""}
@@ -3757,6 +3756,221 @@ reserveDressForm?.addEventListener(
     saveAdminReservation
 );
 
+function getRentalDays(pickupDate, returnDate) {
+    if (!pickupDate || !returnDate) return 0;
+
+    const pickup = new Date(`${pickupDate}T00:00:00Z`);
+    const returned = new Date(`${returnDate}T00:00:00Z`);
+
+    if (isNaN(pickup.getTime()) || isNaN(returned.getTime())) {
+        return 0;
+    }
+
+    return Math.round(
+        (returned - pickup) / (24 * 60 * 60 * 1000)
+    );
+}
+
+async function processCompletedReservations() {
+    const today = new Date();
+    const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+
+    for (const reservation of reservations) {
+        const status = String(reservation.status || "").toLowerCase();
+
+        if (!["confirmed", "completed"].includes(status)) continue;
+
+        const fields = {};
+        let discountAppliedNow = false;
+
+        // Automatically deduct ₱50 for exactly one-day rentals.
+        const rentalDays = getRentalDays(
+            reservation.pickupDate,
+            reservation.returnDate
+        );
+
+        if (rentalDays === 1 && !reservation.oneDayDiscountApplied) {
+            const originalPrice = Number(reservation.rentalPrice || 0);
+
+            fields.rentalPrice = {
+                doubleValue: Math.max(0, originalPrice - 50)
+            };
+
+            fields.oneDayDiscountApplied = {
+                booleanValue: true
+            };
+
+            reservation.rentalPrice = Math.max(0, originalPrice - 50);
+            reservation.oneDayDiscountApplied = true;
+            discountAppliedNow = true;
+        }
+
+        if (Object.keys(fields).length) {
+            fields.updatedAt = {
+                stringValue: new Date().toISOString()
+            };
+
+            const updateMask = Object.keys(fields)
+                .map(field =>
+                    `updateMask.fieldPaths=${encodeURIComponent(field)}`
+                )
+                .join("&");
+
+            const response = await fetch(
+                `${RESERVATIONS_URL}/${encodeURIComponent(reservation.id)}?key=${API_KEY}&${updateMask}`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ fields })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Unable to update reservation ${reservation.id}: ${await response.text()}`
+                );
+            }
+        }
+
+        if (discountAppliedNow) {
+            alert(
+                `₱50 automatically deducted!\n\n` +
+                `Customer: ${reservation.customerName}\n` +
+                `Dress: ${reservation.dressName}\n` +
+                `One-day rental discount applied.\n` +
+                `New rental price: ₱${Number(reservation.rentalPrice).toLocaleString("en-PH")}`
+            );
+        }
+    }
+}
+
+// ==========================================
+// LATE RETURN NOTIFICATIONS
+// ==========================================
+
+function renderLateReturnNotifications() {
+    const panel = document.getElementById("lateReturnNotifications");
+    const countElement = document.getElementById("lateReturnCount");
+    const list = document.getElementById("lateReturnList");
+
+    if (!panel || !countElement || !list) return;
+
+    // Get today's date in the browser's local timezone.
+    const today = new Date();
+
+    const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+
+    // Find confirmed reservations whose return date has passed.
+    const lateReservations = reservations.filter(reservation => {
+        const status = String(reservation.status || "")
+            .trim()
+            .toLowerCase();
+
+        const returnDate = String(reservation.returnDate || "").trim();
+
+        return (
+            status === "confirmed" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(returnDate) &&
+            returnDate < todayString
+        );
+    });
+
+    // Hide the notification panel if there are no late returns.
+    if (!lateReservations.length) {
+        panel.hidden = true;
+        list.innerHTML = "";
+        countElement.textContent = "0 overdue";
+        return;
+    }
+
+    panel.hidden = false;
+
+    countElement.textContent =
+        `${lateReservations.length} overdue`;
+
+    // Calculate overdue days using calendar dates.
+    const getOverdueDays = returnDate => {
+        const todayUTC = new Date(`${todayString}T00:00:00Z`);
+        const returnUTC = new Date(`${returnDate}T00:00:00Z`);
+
+        return Math.floor(
+            (todayUTC - returnUTC) / (24 * 60 * 60 * 1000)
+        );
+    };
+
+    const formatDate = dateString => {
+        const [year, month, day] = dateString.split("-");
+
+        return new Date(
+            Number(year),
+            Number(month) - 1,
+            Number(day)
+        ).toLocaleDateString("en-PH", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+        });
+    };
+
+    list.innerHTML = lateReservations.map(reservation => {
+        const overdueDays = getOverdueDays(reservation.returnDate);
+
+        return `
+            <div class="late-return-item">
+
+                <div class="late-return-info">
+                    <strong>
+                        ${escapeHTML(reservation.dressName || "Unknown Dress")}
+                    </strong>
+
+                    <span>
+                        Customer:
+                        ${escapeHTML(reservation.customerName || "—")}
+                    </span>
+
+                    <span>
+                        Return date:
+                        ${escapeHTML(formatDate(reservation.returnDate))}
+                    </span>
+
+                    <span class="late-return-overdue">
+                        ${overdueDays} day${overdueDays === 1 ? "" : "s"} overdue
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    class="late-return-view-btn"
+                    data-late-reservation-id="${escapeHTML(reservation.id)}">
+                    View Reservation
+                </button>
+
+            </div>
+        `;
+    }).join("");
+
+    // Open the existing reservation details modal.
+    list.querySelectorAll("[data-late-reservation-id]")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                const id = button.dataset.lateReservationId;
+
+                if (id) {
+                    viewReservation(id);
+                }
+            });
+        });
+}
 
 async function loadReservations() {
     const tableBody = document.getElementById("reservationsTableBody");
@@ -3816,9 +4030,14 @@ async function loadReservations() {
                 deposit: getValue("deposit"),
                 paymentStatus: getValue("paymentStatus"),
                 status: getValue("status"),
-                notes: getValue("notes")
+                notes: getValue("notes"),
+                oneDayDiscountApplied:
+                    getValue("oneDayDiscountApplied") === true
             };
         });
+
+        // Automatically process completed reservations and discounts.
+        await processCompletedReservations();
 
         console.log(
             "Reservations successfully loaded:",
@@ -3843,12 +4062,14 @@ async function loadReservations() {
         return;
 
     } finally {
-        // Always refresh the reservation table and inventory.
+        // Refresh reservation records and notifications.
         renderReservations();
+        renderLateReturnNotifications();
         renderInventory();
         updateDashboardStats();
     }
 }
+
 
 // ==========================================
 // DELETED RESERVATION HISTORY
@@ -4417,6 +4638,7 @@ function closeDeletedReservationsModal() {
     modal.setAttribute("aria-hidden", "true");
 }
 
+
 function renderReservations() {
     const tableBody = document.getElementById("reservationsTableBody");
     if (!tableBody) return;
@@ -4428,6 +4650,10 @@ function renderReservations() {
     const statusFilter = document
         .getElementById("reservationStatusFilter")
         ?.value || "";
+
+    // ======================================
+    // FORMAT DATE
+    // ======================================
 
     function formatDateOnly(dateValue) {
         if (!dateValue) return "—";
@@ -4448,6 +4674,10 @@ function renderReservations() {
         });
     }
 
+    // ======================================
+    // FILTER RESERVATIONS
+    // ======================================
+
     const filtered = reservations.filter(reservation => {
         const matchesSearch =
             String(reservation.customerName || "").toLowerCase().includes(search) ||
@@ -4463,6 +4693,10 @@ function renderReservations() {
 
     updateReservationCounts();
 
+    // ======================================
+    // EMPTY STATE
+    // ======================================
+
     if (!filtered.length) {
         tableBody.innerHTML = `
             <tr>
@@ -4472,48 +4706,73 @@ function renderReservations() {
         return;
     }
 
-    tableBody.innerHTML = filtered.map(reservation => `
-        <tr
-            class="clickable-reservation-row"
-            data-reservation-id="${escapeHTML(reservation.id)}"
-            tabindex="0"
-            title="Click to view reservation details"
-        >
-            <td>${escapeHTML(formatDateOnly(reservation.reservationDate))}</td>
+    // ======================================
+    // RENDER RESERVATION RECORDS
+    // ======================================
 
-            <td>
-                <div class="reservation-customer-cell">
-                    <span class="reservation-reference-number">
-                        REF. ${escapeHTML(reservation.reservationId || reservation.id)}
+    tableBody.innerHTML = filtered.map(reservation => {
+
+        const status = String(reservation.status || "Pending")
+            .toLowerCase()
+            .trim();
+
+        const statusClass = status.replace(/[^a-z0-9-]/g, "");
+
+        return `
+            <tr
+                class="clickable-reservation-row"
+                data-reservation-id="${escapeHTML(reservation.id)}"
+                tabindex="0"
+                title="Click to view reservation details"
+            >
+
+                <td>
+                    ${escapeHTML(formatDateOnly(reservation.reservationDate))}
+                </td>
+
+                <td>
+                    <div class="reservation-customer-cell">
+                        <span class="reservation-reference-number">
+                            REF. ${escapeHTML(reservation.reservationId || reservation.id)}
+                        </span>
+
+                        <strong>
+                            ${escapeHTML(reservation.customerName || "—")}
+                        </strong>
+                    </div>
+                </td>
+
+                <td>
+                    ${escapeHTML(reservation.dressName || "—")}
+                </td>
+
+                <td>
+                    ${escapeHTML(formatDateOnly(reservation.pickupDate))}
+                    -
+                    ${escapeHTML(formatDateOnly(reservation.returnDate))}
+                </td>
+
+                <td>
+                    ₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}
+                </td>
+
+                <td>
+                    <span class="reservation-status-badge ${statusClass}">
+                        ${escapeHTML(reservation.status || "—")}
                     </span>
-                    <strong>
-                        ${escapeHTML(reservation.customerName || "—")}
-                    </strong>
-                </div>
-            </td>
+                </td>
 
-            <td>${escapeHTML(reservation.dressName || "—")}</td>
+                <td>
+                    <button type="button" class="reservation-view-btn">
+                        View
+                    </button>
+                </td>
 
-            <td>
-                ${escapeHTML(formatDateOnly(reservation.pickupDate))}
-                -
-                ${escapeHTML(formatDateOnly(reservation.returnDate))}
-            </td>
-
-            <td>
-                ₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}
-            </td>
-
-            <td>${escapeHTML(reservation.status || "—")}</td>
-
-            <td>
-                <button type="button" class="reservation-view-btn">
-                    View
-                </button>
-            </td>
-        </tr>
-    `).join("");
+            </tr>
+        `;
+    }).join("");
 }
+
 
 renderReservations();
 
@@ -4590,6 +4849,7 @@ function updateReservationCounts() {
 }
 
 
+
 function viewReservation(id) {
     const reservation = reservations.find(r => r.id === id);
     if (!reservation) return;
@@ -4609,7 +4869,6 @@ function viewReservation(id) {
         reference.textContent = `Reference: ${reservation.reservationId || reservation.id}`;
     }
 
-
     const selectedDress = dresses.find(
         dress => dress.id === reservation.dressId
     );
@@ -4624,151 +4883,157 @@ function viewReservation(id) {
         .toLowerCase()
         .replace(/[^a-z0-9-]/g, "");
 
-
     content.innerHTML = `
-    <div class="reservation-detail-layout">
+        <div class="reservation-detail-layout">
 
-        <div class="reservation-dress-panel">
-            ${dressImage
+            <div class="reservation-dress-panel">
+                ${dressImage
             ? `<img
-                    src="${escapeHTML(dressImage)}"
-                    class="reservation-dress-image"
-                    alt="${escapeHTML(reservation.dressName || "Reserved dress")}"
-                >`
+                            src="${escapeHTML(dressImage)}"
+                            class="reservation-dress-image"
+                            alt="${escapeHTML(reservation.dressName || "Reserved dress")}"
+                        >`
             : `<div class="reservation-dress-placeholder">
-                    No dress photo available
-                </div>`
+                            No dress photo available
+                        </div>`
         }
 
-            <div class="reservation-dress-info">
-                <span class="reservation-detail-label">RESERVED DRESS</span>
-                <h3>${escapeHTML(reservation.dressName || "—")}</h3>
-                <p>
-                    ${escapeHTML(reservation.dressSize || "—")}
-                    ${reservation.dressColor
+                <div class="reservation-dress-info">
+                    <span class="reservation-detail-label">RESERVED DRESS</span>
+                    <h3>${escapeHTML(reservation.dressName || "—")}</h3>
+                    <p>
+                        ${escapeHTML(reservation.dressSize || "—")}
+                        ${reservation.dressColor
             ? ` · ${escapeHTML(reservation.dressColor)}`
             : ""}
-                </p>
-                <strong class="reservation-dress-price">
-                    ₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}
-                </strong>
-            </div>
-        </div>
-
-        <div class="reservation-detail-section">
-            <h4>Customer Information</h4>
-            <div class="reservation-info-grid">
-                <div>
-                    <span>Customer Name</span>
-                    <strong>${escapeHTML(reservation.customerName || "—")}</strong>
-                </div>
-                <div>
-                    <span>Contact Number</span>
-                    <strong>${escapeHTML(reservation.contact || "—")}</strong>
-                </div>
-                <div class="full">
-                    <span>Email Address</span>
-                    <strong>${escapeHTML(reservation.customerEmail || "—")}</strong>
-                </div>
-            </div>
-        </div>
-
-        <div class="reservation-detail-section">
-            <h4>Rental Schedule</h4>
-            <div class="reservation-date-grid">
-                <div>
-                    <span>Pickup Date</span>
-                    <strong>${escapeHTML(reservation.pickupDate || "—")}</strong>
-                </div>
-                <div>
-                    <span>Return Date</span>
-                    <strong>${escapeHTML(reservation.returnDate || "—")}</strong>
-                </div>
-            </div>
-        </div>
-
-        <div class="reservation-detail-section">
-            <h4>Payment Information</h4>
-            <div class="reservation-info-grid">
-                <div>
-                    <span>Rental Price</span>
-                    <strong>₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}</strong>
-                </div>
-                <div>
-                    <span>Deposit</span>
-                    <strong>₱${Number(reservation.deposit || 0).toLocaleString("en-PH")}</strong>
-                </div>
-                <div>
-                    <span>Payment Status</span>
-                    <strong>${escapeHTML(reservation.paymentStatus || "Unpaid")}</strong>
-                </div>
-                <div>
-                    <span>Reservation Status</span>
-                    <strong>
-                        <span class="reservation-status-badge ${statusClass}">
-                            ${escapeHTML(reservation.status || "Pending")}
-                        </span>
+                    </p>
+                    <strong class="reservation-dress-price">
+                        ₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}
                     </strong>
                 </div>
-                <div class="full">
-                    <span>Notes</span>
-                    <strong>${escapeHTML(reservation.notes || "None")}</strong>
+            </div>
+
+            <div class="reservation-detail-section">
+                <h4>Customer Information</h4>
+                <div class="reservation-info-grid">
+                    <div>
+                        <span>Customer Name</span>
+                        <strong>${escapeHTML(reservation.customerName || "—")}</strong>
+                    </div>
+                    <div>
+                        <span>Contact Number</span>
+                        <strong>${escapeHTML(reservation.contact || "—")}</strong>
+                    </div>
+                    <div class="full">
+                        <span>Email Address</span>
+                        <strong>${escapeHTML(reservation.customerEmail || "—")}</strong>
+                    </div>
                 </div>
             </div>
+
+            <div class="reservation-detail-section">
+                <h4>Rental Schedule</h4>
+                <div class="reservation-date-grid">
+                    <div>
+                        <span>Pickup Date</span>
+                        <strong>${escapeHTML(reservation.pickupDate || "—")}</strong>
+                    </div>
+                    <div>
+                        <span>Return Date</span>
+                        <strong>${escapeHTML(reservation.returnDate || "—")}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reservation-detail-section">
+                <h4>Payment Information</h4>
+                <div class="reservation-info-grid">
+                    <div>
+                        <span>Rental Price</span>
+                        <strong>₱${Number(reservation.rentalPrice || 0).toLocaleString("en-PH")}</strong>
+                    </div>
+                    <div>
+                        <span>Deposit</span>
+                        <strong>₱${Number(reservation.deposit || 0).toLocaleString("en-PH")}</strong>
+                    </div>
+                    <div>
+                        <span>Payment Status</span>
+                        <strong>${escapeHTML(reservation.paymentStatus || "Unpaid")}</strong>
+                    </div>
+                    <div>
+                        <span>Reservation Status</span>
+                        <strong>
+                            <span class="reservation-status-badge ${statusClass}">
+                                ${escapeHTML(reservation.status || "Pending")}
+                            </span>
+                        </strong>
+                    </div>
+                    <div class="full">
+                        <span>Notes</span>
+                        <strong>${escapeHTML(reservation.notes || "None")}</strong>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
-    </div>
-
-    ${reservation.status === "Pending"
+        ${reservation.status === "Pending"
             ? `
-            <div class="reservation-admin-actions">
-                <button
-                    type="button"
-                    class="primary-btn"
-                    onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'confirm')">
-                    Confirm Reservation
-                </button>
-                <button
-                    type="button"
-                    class="secondary-btn"
-                    onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'reject')">
-                    Reject Reservation
-                </button>
-            </div>
-        `
-            : reservation.status === "Confirmed"
-                ? `
                 <div class="reservation-admin-actions">
                     <button
                         type="button"
                         class="primary-btn"
-                        onclick="generateConfirmationCard('${escapeHTML(reservation.id)}')">
-                        Generate Confirmation Card
+                        onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'confirm')">
+                        Confirm Reservation
+                    </button>
+
+                    <button
+                        type="button"
+                        class="secondary-btn"
+                        onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'reject')">
+                        Reject Reservation
                     </button>
                 </div>
             `
+            : reservation.status === "Confirmed"
+                ? `
+                    <div class="reservation-admin-actions">
+                        <button
+                            type="button"
+                            class="primary-btn"
+                            onclick="generateConfirmationCard('${escapeHTML(reservation.id)}')">
+                            Generate Confirmation Card
+                        </button>
+
+                        <button
+                            type="button"
+                            class="secondary-btn"
+                            onclick="updateReservationStatus('${escapeHTML(reservation.id)}', 'returned')">
+                            Mark as Returned
+                        </button>
+                    </div>
+                `
                 : `
-                <p class="reservation-status-note">
-                    This reservation is already ${escapeHTML(reservation.status)}.
-                </p>
-            `
+                    <p class="reservation-status-note">
+                        This reservation is already ${escapeHTML(reservation.status)}.
+                    </p>
+                `
         }
 
-    <div class="reservation-admin-actions">
-        <button
-            type="button"
-            class="secondary-btn"
-            onclick="deleteReservation('${escapeHTML(reservation.id)}')">
-            Cancel Reservation
-        </button>
-    </div>
-`;
-
-
+        <div class="reservation-admin-actions">
+            <button
+                type="button"
+                class="secondary-btn"
+                onclick="deleteReservation('${escapeHTML(reservation.id)}')">
+                Cancel Reservation
+            </button>
+        </div>
+    `;
 
     modal.classList.add("active");
     modal.setAttribute("aria-hidden", "false");
 }
+
 
 function generateConfirmationCard(id) {
     const reservation = reservations.find(r => r.id === id);
@@ -4855,6 +5120,7 @@ function closeReservationDetails() {
 
 
 
+
 async function updateReservationStatus(id, action) {
     const reservation = reservations.find(r => r.id === id);
 
@@ -4863,30 +5129,52 @@ async function updateReservationStatus(id, action) {
         return;
     }
 
-    if (reservation.status !== "Pending") {
-        alert("Only pending reservations can be confirmed or rejected.");
-        return;
-    }
-
-    if (!["confirm", "reject"].includes(action)) {
+    if (!["confirm", "reject", "returned"].includes(action)) {
         alert("Invalid reservation action.");
         return;
     }
 
-    if (action === "reject") {
-        const proceed = confirm(
-            "Are you sure you want to reject this reservation?"
-        );
+    // ======================================
+    // VALIDATE ACTION AND CURRENT STATUS
+    // ======================================
 
-        if (!proceed) return;
+    if (action === "returned" && reservation.status !== "Confirmed") {
+        alert("Only confirmed reservations can be marked as returned.");
+        return;
+    }
+
+    if (
+        (action === "confirm" || action === "reject") &&
+        reservation.status !== "Pending"
+    ) {
+        alert("Only pending reservations can be confirmed or rejected.");
+        return;
+    }
+
+    // ======================================
+    // CONFIRM ADMIN ACTION
+    // ======================================
+
+    if (action === "reject") {
+        if (!confirm("Are you sure you want to reject this reservation?")) {
+            return;
+        }
     }
 
     if (action === "confirm") {
-        const proceed = confirm(
+        if (!confirm(
             "Confirm this reservation? The selected dates will remain blocked."
-        );
+        )) {
+            return;
+        }
+    }
 
-        if (!proceed) return;
+    if (action === "returned") {
+        if (!confirm(
+            "Mark this reservation as returned? This will complete the reservation."
+        )) {
+            return;
+        }
     }
 
     try {
@@ -4943,10 +5231,7 @@ async function updateReservationStatus(id, action) {
             const requestedBlockedStart = addDays(pickupDate, -2);
             const requestedBlockedEnd = addDays(returnDate, 1);
 
-            // ==================================
             // FIND RESERVATIONS FOR THIS DRESS
-            // ==================================
-
             const queryResponse = await fetch(
                 `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery?key=${API_KEY}`,
                 {
@@ -4979,15 +5264,6 @@ async function updateReservationStatus(id, action) {
 
             const responseText = await queryResponse.text();
 
-            if (!queryResponse.ok) {
-                console.error("Firestore query URL:", queryResponse.url);
-                console.error("Firestore response:", responseText);
-
-                throw new Error(
-                    `Reservation query failed (${queryResponse.status}). Check the browser console for details.`
-                );
-            }
-
             let queryResults;
 
             try {
@@ -5010,10 +5286,7 @@ async function updateReservationStatus(id, action) {
                     "";
             };
 
-            // ==================================
             // CHECK DATE CONFLICTS
-            // ==================================
-
             const conflict = queryResults.some(result => {
                 const doc = result.document;
 
@@ -5021,7 +5294,6 @@ async function updateReservationStatus(id, action) {
 
                 const existingId = doc.name.split("/").pop();
 
-                // Ignore the reservation currently being confirmed
                 if (existingId === id) return false;
 
                 const existingFields = doc.fields || {};
@@ -5030,7 +5302,6 @@ async function updateReservationStatus(id, action) {
                     getFirestoreValue(existingFields, "status") || "Pending"
                 ).toLowerCase();
 
-                // Pending and Confirmed reservations block dates
                 if (status !== "pending" && status !== "confirmed") {
                     return false;
                 }
@@ -5073,6 +5344,49 @@ async function updateReservationStatus(id, action) {
         }
 
         // ======================================
+        // MARK RESERVATION AS RETURNED
+        // ======================================
+
+        if (action === "returned") {
+            fields.status = { stringValue: "Completed" };
+            fields.completedAt = { stringValue: now };
+            fields.completedBy = { stringValue: user.uid };
+            fields.updatedAt = { stringValue: now };
+
+            // Calculate rental duration
+            const pickupDate = String(reservation.pickupDate || "");
+            const returnDate = String(reservation.returnDate || "");
+
+            const pickup = new Date(`${pickupDate}T00:00:00Z`);
+            const returned = new Date(`${returnDate}T00:00:00Z`);
+
+            const rentalDays = Math.round(
+                (returned - pickup) / (24 * 60 * 60 * 1000)
+            );
+
+            // Apply ₱50 discount only once for one-day rentals
+            if (
+                rentalDays === 1 &&
+                reservation.oneDayDiscountApplied !== true
+            ) {
+                const originalPrice = Number(reservation.rentalPrice || 0);
+
+                const discountedPrice = Math.max(
+                    0,
+                    originalPrice - 50
+                );
+
+                fields.rentalPrice = {
+                    doubleValue: discountedPrice
+                };
+
+                fields.oneDayDiscountApplied = {
+                    booleanValue: true
+                };
+            }
+        }
+
+        // ======================================
         // UPDATE FIRESTORE DOCUMENT
         // ======================================
 
@@ -5099,11 +5413,19 @@ async function updateReservationStatus(id, action) {
             );
         }
 
-        alert(
-            action === "confirm"
-                ? "Reservation successfully confirmed."
-                : "Reservation successfully rejected."
-        );
+        // ======================================
+        // SUCCESS MESSAGE
+        // ======================================
+
+        if (action === "confirm") {
+            alert("Reservation successfully confirmed.");
+        } else if (action === "reject") {
+            alert("Reservation successfully rejected.");
+        } else {
+            alert(
+                "Reservation successfully marked as returned and completed."
+            );
+        }
 
         await loadReservations();
 

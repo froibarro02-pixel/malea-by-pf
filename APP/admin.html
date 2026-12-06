@@ -131,7 +131,7 @@
               <option>Reserved</option>
               <option>Rented</option>
               <option>Maintenance</option>
-               <option value="Disabled">Disabled</option>
+              <option value="Disabled">Disabled</option>
             </select>
           </div>
 
@@ -177,6 +177,31 @@
             <div><span>Confirmed</span><strong id="reservationConfirmed">0</strong></div>
             <div><span>Completed</span><strong id="reservationCompleted">0</strong></div>
           </div>
+
+          <!-- LATE RETURN NOTIFICATIONS -->
+          <div id="lateReturnNotifications" class="late-return-panel" hidden>
+
+            <div class="late-return-heading">
+              <div>
+                <h3>
+                  <span class="late-return-icon">⚠</span>
+                  Late Return Notifications
+                </h3>
+                <p>Confirmed reservations with overdue dresses.</p>
+              </div>
+
+              <span id="lateReturnCount" class="late-return-count">
+                0 overdue
+              </span>
+            </div>
+
+            <div id="lateReturnList" class="late-return-list">
+              <!-- Late return alerts will be rendered here -->
+            </div>
+
+          </div>
+          <!-- END LATE RETURN NOTIFICATIONS -->
+
           <div class="reservation-table-wrap">
             <table class="reservation-table">
               <thead>
